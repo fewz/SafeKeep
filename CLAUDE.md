@@ -114,3 +114,30 @@ Services are plain classes constructed via factories in `provide-photo-flow.ts` 
 - Component/page class suffixes `Page` / `Component`; selectors prefixed `app-`.
 - New native plugin: Kotlin class in `plugins/`, register in `MainActivity` before `super.onCreate`, TS wrapper in `core/plugins/` with a `.web.ts` fallback so the browser and tests keep working.
 - Unit tests use `MemoryPhotoStore` plus fake `MediaLibrary`/transport classes and `Fixture_NNN.jpg`-style photos; in the browser the app runs without a phone by picking a local folder.
+
+## Agent workflow
+
+Used by `/feature` (manager), `designer` and `engineer`. Everything above still applies to all three.
+
+- **Plans:** `docs/plans/<slug>.md`, in the style of `Plan.MD`: what the user can do when it is done, what to build, tests to add, out of scope. When a feature ships, update **Status** in `Plan.MD` and, for a release, `RELEASE.md`.
+- **Design specs:** `docs/design/<slug>.md`.
+
+### Who touches what
+| Area | Owner |
+|---|---|
+| `docs/design/**` | designer |
+| `src/**`, `android/**`, `scripts/**`, `package.json` | engineer |
+
+- The designer writes specs, not code: layout per state (empty, loading, error, offline, success), which `pf-*` classes and `--pf-*` tokens to use, copy, and icon shapes (stroke SVG path data for `app-icon`). It follows "UI design" above: light theme, blue = keep, orange = delete, one dark hero card per screen.
+- New icons, colours or shared classes go in the spec; the engineer adds them to `app-icon`, `variables.scss` or `photoflow.scss`.
+
+### Checking a change
+- The Definition of done above: `npm run lint`, `npm test`, `npm run build`, then `npx cap sync android` and `cd android; .\gradlew.bat assembleDebug`. Put `.tools\node-v24.18.0-win-x64` first on `PATH` before tests and builds.
+- Browser preview: `.claude/launch.json` (pick a local photo folder instead of MediaStore).
+- Agents cannot use the phone. Report "not tried on the phone" for anything touching MediaStore, deletion, WorkManager uploads or native plugins; the user installs the debug APK.
+
+### Never do without asking the user
+- Break any rule in "Rules (from Plan.MD — do not break)".
+- Upgrade Capacitor to 9, change the pinned `sql.js 1.11.0`, or edit an existing migration.
+- Touch `android/release.jks` or `android/keystore.properties`, or run `assembleRelease`.
+- Commit or push. `main` tracks `origin/main`.
