@@ -1,4 +1,4 @@
-# PhotoFlow releases
+# Safekeep releases (formerly PhotoFlow)
 
 Release notes, newest first, plus the list of what the app can do. Add a section here for every release and bump the version in `package.json`, `src/app/core/constants/app.constants.ts` (`APP_VERSION`) and `android/app/build.gradle` (`versionName`, and `versionCode` = major × 10000 + minor × 100 + patch).
 
@@ -29,8 +29,26 @@ Release notes, newest first, plus the list of what the app can do. Add a section
 | Videos | Scan finds videos next to photos (asks for video access; photos keep working without it) | 0.2.0 |
 | Videos | Review, Gallery and Review deletions show a ▶ badge with the length; swipe, Undo, backup and deletion work as for photos | 0.2.0 |
 | Videos | Viewer plays a video only after you tap Play, with the phone's own controls; Open in video player hands it to another app | 0.2.0 |
-| Videos | Kept videos back up to Nextcloud; Nextcloud videos save into `Movies/PhotoFlow` | 0.2.0 |
+| Videos | Kept videos back up to Nextcloud; Nextcloud videos save into `Movies/Safekeep` (`Movies/PhotoFlow` before 0.2.1) | 0.2.0 |
 | Settings | "Photos only" access state with Allow video access; Rescan media | 0.2.0 |
+| Crash reports | After a crash, the next launch offers to e-mail a report (no photos, file names or Nextcloud details); nothing is sent without pressing Send | 0.2.1 |
+| Brand | Safekeep name, "Kept photo" app icon with a themed (Android 13+) version, matching splash screen | 0.2.1 |
+
+## 0.2.1 (2026-12-10)
+
+### New
+
+- The app is now called **Safekeep**. It has a new icon (a white photo card with the Keep check on keep blue), a one-colour version for Android 13+ themed icons, and a matching blue splash screen.
+- Crash reports. If the app crashes, the next launch shows "Safekeep closed unexpectedly" with **Send report** and **Not now**. Send report opens the mail app with the report in the message (the share sheet if there is no mail app). The report holds the app and Android version, phone model, time and the error. Server addresses, IP addresses, file paths, photo and video names, e-mail addresses and passwords are removed first.
+
+### Changed
+
+- Save to phone now writes to `Pictures/Safekeep` and `Movies/Safekeep`. Files saved earlier stay in the `PhotoFlow` folders and still count as saved.
+- The Nextcloud backup folder keeps its name, `PhotoFlow/`, so existing backups are still matched and not uploaded again.
+
+### Fixed
+
+- On phones with on-screen navigation buttons, the Review buttons (Delete, Undo, Keep) and the video player's controls were hidden behind the navigation bar. They now sit above it.
 
 ## 0.2.0 (2026-12-10)
 

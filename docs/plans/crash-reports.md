@@ -1,6 +1,6 @@
 # Crash reports by email
 
-**Status:** Built 2026-12-10 (approved by the user the same day, with the native dialog). Lint clean, web tests and build pass, 20 new JVM tests pass, `assembleDebug` succeeds. Not yet tried on a phone. Not committed.
+**Status:** Released in 0.2.1. Built 2026-12-10 (approved by the user the same day, with the native dialog). Lint clean, web tests and build pass, 20 new JVM tests pass, `assembleDebug` succeeds. Not yet tried on a phone.
 
 ## Goal
 

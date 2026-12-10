@@ -89,7 +89,7 @@ Services are plain classes constructed via factories in `provide-photo-flow.ts` 
 
 ### UI design
 
-- The new look comes from the "PhotoFlow Home" design canvas (screens + a "Design rules" board). Every screen follows it: tabs Home, Gallery, Uploads, Settings; pushed Review (swipe), Review deletions and `/deletions/:id`.
+- The new look comes from the "Safekeep Home" design canvas (formerly "PhotoFlow Home") (screens + a "Design rules" board). Every screen follows it: tabs Home, Gallery, Uploads, Settings; pushed Review (swipe), Review deletions and `/deletions/:id`.
 - Uploads: hero with photos left (kept − backed up), Pause/Resume, Retry failed; Uploading / Needs attention / Waiting (first 20 + "N more", each cancellable via `UploadQueueService.cancelUpload`, which leaves the photo kept but unqueued) / Clear completed. Polls SQLite every 2 s while visible.
 - Gallery: filter chips (`/gallery?filter=duplicates|pending|keep|delete` preselects one), day sections from `groupByDay`, 3/4 columns saved in the `gallery_columns` app setting, tap → `app-photo-viewer`. Hold a photo (or tap Select) for select mode; "Select all" uses `listIds` for the active filter. "Back up" goes through `app-backup-sheet` → `UploadQueueService.planBackup/startBackup`: kept photos are queued, unreviewed ones are marked Keep first (no Undo entry), already backed-up and marked-for-deletion ones are skipped.
 - Deleting always goes through `app-delete-sheet` (states count, space freed, what uploads first) before `DeletionService` runs; Android then shows its own system confirm. Thumbnails use `app-photo-thumb` (cached previews only, never the original).
@@ -124,7 +124,7 @@ Used by `/feature` (manager), `designer` and `engineer`. Everything above still 
 
 - **Plans:** `docs/plans/<slug>.md`, in the style of `Plan.MD`: what the user can do when it is done, what to build, tests to add, out of scope. When a feature ships, update **Status** in `Plan.MD` and, for a release, `RELEASE.md`.
 - **Design specs:** `docs/design/<slug>.md`.
-- **Design artifact (source of truth for the look):** the claude.ai design canvas "PhotoFlow UI Design" (canvas title "PhotoFlow Home"), slug `902944b1-1d70-4da9-9222-79743a7c3138`, https://claude.ai/artifact/JoVic84aHxLzFoRsAuuYQf. Its "Design rules" board (`project/StyleGuide.dc.html`) holds the rules. The designer always reads it before designing, follows its rules, and adds every new screen, state, badge or icon to it (new artboards, plus the rule on the Design rules board). The `docs/design/<slug>.md` spec is still written: it is the engineer's handoff and points at the artboards.
+- **Design artifact (source of truth for the look):** the claude.ai design canvas "PhotoFlow UI Design" (canvas title "Safekeep Home"; the brand board is "Logo and splash", `project/Brand.dc.html`), slug `902944b1-1d70-4da9-9222-79743a7c3138`, https://claude.ai/artifact/JoVic84aHxLzFoRsAuuYQf. Its "Design rules" board (`project/StyleGuide.dc.html`) holds the rules. The designer always reads it before designing, follows its rules, and adds every new screen, state, badge or icon to it (new artboards, plus the rule on the Design rules board). The `docs/design/<slug>.md` spec is still written: it is the engineer's handoff and points at the artboards.
 
 ### Who touches what
 | Area | Owner |

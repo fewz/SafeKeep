@@ -1,8 +1,10 @@
-# PhotoFlow
+<img src="docs/design/logo/png/a-kept-photo.png" alt="Safekeep logo" width="96">
 
-PhotoFlow is an Android app for cleaning up the photo and video library on your phone. You go through your photos and videos one at a time and **swipe right to keep** or **swipe left to mark for deletion**. Kept items are backed up to **your own Nextcloud server** (a local IP or a domain you set), and marked items are only removed after you confirm.
+# Safekeep
 
-There is no PhotoFlow server or account. The app talks to the phone's photo library and, for backups, directly to your Nextcloud over WebDAV.
+Safekeep (formerly PhotoFlow) is an Android app for cleaning up the photo and video library on your phone. You go through your photos and videos one at a time and **swipe right to keep** or **swipe left to mark for deletion**. Kept items are backed up to **your own Nextcloud server** (a local IP or a domain you set), and marked items are only removed after you confirm.
+
+There is no Safekeep server or account. The app talks to the phone's photo library and, for backups, directly to your Nextcloud over WebDAV.
 
 ## What it does
 
@@ -14,23 +16,25 @@ There is no PhotoFlow server or account. The app talks to the phone's photo libr
 - **Gallery** with filters (All, To review, Kept, Delete, Duplicates), photos grouped by day, and multi-select: hold a photo to start selecting, use *Select all* for the active filter, then *Back up*.
 - **Uploads** screen with progress, pause/resume, retry for failed uploads and cancel for waiting ones.
 - **Duplicate hints** for photos that share the same size and modified time.
+- **Nextcloud in the Gallery.** Browse everything backed up, open it in Nextcloud, or save a copy back to the phone (photos go to `Pictures/Safekeep`, videos to `Movies/Safekeep`).
+- **Crash reports you control.** If the app crashes, the next launch asks whether to send a report. *Send report* opens your mail app with the report in the message, so you can read it first. It holds the app and Android version, phone model and the error, never photos, file names or Nextcloud details. Nothing is sent unless you press Send.
 
 ## Using the app
 
 ### 1. Set up Nextcloud (once)
 
-1. In Nextcloud, open **Settings → Security → Devices & sessions** and create an **app password** for PhotoFlow. Don't use your normal login password.
-2. In PhotoFlow, open the **Settings** tab and fill in:
+1. In Nextcloud, open **Settings → Security → Devices & sessions** and create an **app password** for Safekeep. Don't use your normal login password.
+2. In Safekeep, open the **Settings** tab and fill in:
    - **Server URL**: for example `https://cloud.example.com` or `192.168.1.20` (a bare IP is treated as `http://`).
    - **Username** and the **App password** you just created.
-   - **Remote folder** (default `PhotoFlow`). Photos are saved as `PhotoFlow/YYYY/Month/<file name>`, for example `PhotoFlow/2026/March/IMG_0001.jpg`.
+   - **Remote folder** (default `PhotoFlow`, the name from before the rename, kept so existing backups are still found). Photos are saved as `PhotoFlow/YYYY/Month/<file name>`, for example `PhotoFlow/2026/March/IMG_0001.jpg`.
 3. Tap **Test connection**. You should see **Connected**.
 
 The app password is kept in Android's encrypted storage and is never shown again or written to logs. If the server uses plain `http://`, the app warns you that the password can be intercepted on an untrusted network.
 
 ### 2. Scan your photos
 
-On **Home**, tap **Scan for new photos** and allow access to photos and videos. PhotoFlow only reads details (name, date, size, video length); it opens an original file only to upload it or to play a video you tap. If you only allow *selected photos and videos*, PhotoFlow works with those and leaves the rest alone. If you allow photos but not videos, photos still work; **Settings → Allow video access** turns videos on later.
+On **Home**, tap **Scan for new photos** and allow access to photos and videos. Safekeep only reads details (name, date, size, video length); it opens an original file only to upload it or to play a video you tap. If you only allow *selected photos and videos*, Safekeep works with those and leaves the rest alone. If you allow photos but not videos, photos still work; **Settings → Allow video access** turns videos on later.
 
 ### 3. Review
 
@@ -91,6 +95,10 @@ cd android; .\gradlew.bat assembleDebug
 
 The debug APK ends up in `android\app\build\outputs\apk\debug\app-debug.apk`.
 
+A signed release build (`.\gradlew.bat assembleRelease`) needs `android\keystore.properties` and `android\release.jks`, which are not in git. It ends up in `android\app\build\outputs\apk\release\app-release.apk`. Release notes live in `RELEASE.md`.
+
+The package id stays `app.photoflow` after the rename to Safekeep: changing it would make Android treat the app as a new one.
+
 ### Live reload on a phone
 
 With the phone connected over USB (USB debugging on) and on the same network as this computer:
@@ -115,7 +123,8 @@ src/app/
   core/            models, SQLite store + migrations, repository, services
                    (scanner, review, upload queue, deletion, Nextcloud), Capacitor plugin wrappers
 src/theme/         design tokens (variables.scss) and shared styles (photoflow.scss)
-android/app/src/main/java/app/photoflow/   Kotlin plugins and the background uploader
+android/app/src/main/java/app/photoflow/   Kotlin plugins, the background uploader and crash reports (crash/)
+docs/design/logo/  the Safekeep logo (SVG and PNG) and the other logo options
 docs/              Android MediaStore notes, feature plans (docs/plans) and design specs (docs/design)
 ```
 
