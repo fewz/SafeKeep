@@ -2,6 +2,8 @@ package app.photoflow.plugins
 
 import android.app.Activity
 import android.app.RecoverableSecurityException
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
 import android.os.Build
@@ -47,6 +49,32 @@ class PhotoManagerPlugin : Plugin() {
         deleteAll(call, listOf(PhotoRef(mediaStoreId, Uri.parse(uri))), true)
     }
 
+    /**
+     * Opens a video in the phone's video player app. The user asked for it (the Open button in the
+     * viewer), the player gets read access to this one URI only.
+     */
+    @PluginMethod
+    fun openInPlayer(call: PluginCall) {
+        val uri = call.getString("uri")
+        if (uri.isNullOrBlank()) {
+            call.reject("A video URI is required.")
+            return
+        }
+        val mimeType = call.getString("mimeType")?.takeIf { it.isNotBlank() } ?: "video/*"
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(uri), mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+            call.resolve()
+        } catch (_: ActivityNotFoundException) {
+            call.reject("No video player app was found.")
+        } catch (_: SecurityException) {
+            call.reject("This video can no longer be opened.")
+        }
+    }
+
     @PluginMethod
     fun deletePhotos(call: PluginCall) {
         val photos = call.getArray("photos")
@@ -87,7 +115,7 @@ class PhotoManagerPlugin : Plugin() {
         for (photo in photos) {
             try {
                 val deleted = context.contentResolver.delete(photo.uri, null, null) > 0
-                results.add(resultItem(photo.mediaStoreId, deleted, if (deleted) null else "The photo could not be deleted."))
+                results.add(resultItem(photo.mediaStoreId, deleted, if (deleted) null else "The file could not be deleted."))
             } catch (security: SecurityException) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && security is RecoverableSecurityException) {
                     launchConfirmation(
@@ -112,7 +140,7 @@ class PhotoManagerPlugin : Plugin() {
     ) {
         val launcher = deleteLauncher
         if (launcher == null) {
-            call.reject("This Android version could not ask to delete the photo.")
+            call.reject("This Android version could not ask to delete the file.")
             return
         }
         pendingIds = ids

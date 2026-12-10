@@ -6,12 +6,13 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@i
 import { DeleteSheetComponent, DeleteSummary } from '../../components/delete-sheet/delete-sheet.component';
 import { IconComponent } from '../../components/icon/icon.component';
 import { PhotoThumbComponent } from '../../components/photo-thumb/photo-thumb.component';
-import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
+import { PhotoViewerComponent, viewerVideo } from '../../components/photo-viewer/photo-viewer.component';
 import { toUserMessage } from '../../core/errors/app-error';
-import { hasVerifiedBackup, Photo } from '../../core/models/photo.model';
+import { hasVerifiedBackup, isVideo, Photo } from '../../core/models/photo.model';
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { DeletionService } from '../../core/services/deletion.service';
 import { formatBytes } from '../../core/utils/bytes';
+import { formatDuration } from '../../core/utils/duration';
 import { fullScreenPreviewSize } from '../../core/utils/preview-size';
 
 @Component({
@@ -34,6 +35,17 @@ export class DeletionDetailPage implements ViewWillEnter {
     return photo ? [photo] : [];
   });
 
+  readonly viewerVideo = viewerVideo;
+  readonly isVideoRow = computed(() => {
+    const photo = this.photo();
+    return photo ? isVideo(photo) : false;
+  });
+  readonly noun = computed(() => (this.isVideoRow() ? 'video' : 'photo'));
+  readonly length = computed(() => {
+    const ms = this.photo()?.durationMs;
+    return ms ? formatDuration(ms) : '';
+  });
+
   readonly backedUp = computed(() => {
     const photo = this.photo();
     return photo ? hasVerifiedBackup(photo) : false;
@@ -44,6 +56,9 @@ export class DeletionDetailPage implements ViewWillEnter {
       return '';
     }
     const parts = [formatBytes(photo.sizeBytes)];
+    if (isVideo(photo) && photo.durationMs) {
+      parts.push(formatDuration(photo.durationMs));
+    }
     if (photo.dateTaken > 0) {
       parts.unshift(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(photo.dateTaken));
     }
@@ -114,7 +129,7 @@ export class DeletionDetailPage implements ViewWillEnter {
       this.message.set(report.message);
       await this.reload();
     } catch (error) {
-      this.message.set(toUserMessage(error, 'That photo could not be deleted. Try again.'));
+      this.message.set(toUserMessage(error, `That ${this.noun()} could not be deleted. Try again.`));
     } finally {
       this.busy.set(false);
       this.confirming.set(null);

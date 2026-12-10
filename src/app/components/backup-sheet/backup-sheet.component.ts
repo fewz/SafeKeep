@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 import { BackupPlan } from '../../core/services/upload-queue.service';
+import { mediaCount } from '../../core/utils/media-count';
 import { IconComponent } from '../icon/icon.component';
 
 /** States what a manual backup will do and asks before anything is queued. */
@@ -36,7 +37,7 @@ import { IconComponent } from '../icon/icon.component';
         @if (plan().toUpload.length) {
           <li>
             <span class="pf-icon-tile pf-icon-tile--fact pf-icon-tile--keep"><app-icon name="cloud-upload" [size]="17" /></span>
-            <span><strong>{{ format(plan().toUpload.length) }}</strong> {{ noun(plan().toUpload.length) }} upload to Nextcloud.</span>
+            <span><strong>{{ uploadCount() }}</strong> upload to Nextcloud.</span>
           </li>
         }
         @if (plan().markKeep) {
@@ -74,7 +75,7 @@ import { IconComponent } from '../icon/icon.component';
           </button>
         } @else if (plan().toUpload.length) {
           <button type="button" class="pf-button pf-button--primary pf-button--large" [disabled]="busy()" (click)="confirmed.emit()">
-            {{ busy() ? 'Adding to queue…' : 'Back up ' + format(plan().toUpload.length) + ' ' + noun(plan().toUpload.length) }}
+            {{ busy() ? 'Adding to queue…' : 'Back up ' + uploadCount() }}
           </button>
         }
         <button #cancelButton type="button" class="pf-button pf-button--secondary" (click)="cancelled.emit()">
@@ -101,7 +102,12 @@ export class BackupSheetComponent {
     if (!this.configured()) {
       return 'Set up backup first';
     }
-    return count ? `Back up ${this.format(count)} ${this.noun(count)}?` : 'Nothing new to back up';
+    return count ? `Back up ${this.uploadCount()}?` : 'Nothing new to back up';
+  });
+  /** `2 photos and 1 video`. */
+  readonly uploadCount = computed(() => {
+    const { toUpload, videosToUpload } = this.plan();
+    return mediaCount(toUpload.length - videosToUpload, videosToUpload);
   });
 
   private readonly cancelButton = viewChild.required<ElementRef<HTMLButtonElement>>('cancelButton');
@@ -112,9 +118,5 @@ export class BackupSheetComponent {
 
   format(value: number): string {
     return new Intl.NumberFormat().format(value);
-  }
-
-  noun(count: number): string {
-    return count === 1 ? 'photo' : 'photos';
   }
 }

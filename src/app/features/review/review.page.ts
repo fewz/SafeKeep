@@ -6,10 +6,10 @@ import { ViewWillEnter, ViewWillLeave } from '@ionic/angular';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
 
 import { IconComponent } from '../../components/icon/icon.component';
-import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
+import { PhotoViewerComponent, viewerVideo } from '../../components/photo-viewer/photo-viewer.component';
 import { SwipeCardComponent } from '../../components/swipe-card/swipe-card.component';
 import { toUserMessage } from '../../core/errors/app-error';
-import { Photo } from '../../core/models/photo.model';
+import { Photo, isVideo } from '../../core/models/photo.model';
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { ReviewService } from '../../core/services/review.service';
 import { ThumbnailService } from '../../core/services/thumbnail.service';
@@ -42,6 +42,12 @@ export class ReviewPage implements ViewWillEnter, ViewWillLeave {
   readonly canUndo = signal(false);
   readonly error = signal('');
   readonly viewing = signal(false);
+  readonly viewerVideo = viewerVideo;
+  /** `photo` or `video` for the current card, used in button names. */
+  readonly noun = computed(() => {
+    const photo = this.current();
+    return photo && isVideo(photo) ? 'video' : 'photo';
+  });
 
   readonly percentDone = computed(() => {
     const total = this.total();

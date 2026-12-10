@@ -2,6 +2,8 @@ import { PhotoAccess, ScannedPhoto } from '../models/photo.model';
 
 export interface PhotoPermissionStatus {
   photos: PhotoAccess;
+  /** Video permission. Missing means the platform has one permission for both (same as `photos`). */
+  videos?: PhotoAccess;
 }
 
 export interface ScanPhotosOptions {
@@ -30,6 +32,11 @@ export interface DeletePhotoResult {
   mediaStoreId: string;
   success: boolean;
   error?: string;
+}
+
+export interface OpenInPlayerRequest {
+  uri: string;
+  mimeType: string;
 }
 
 export interface MediaLibrary {

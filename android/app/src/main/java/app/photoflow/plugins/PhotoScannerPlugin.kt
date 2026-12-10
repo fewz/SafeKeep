@@ -17,6 +17,7 @@ import app.photoflow.mediastore.PhotoAccess
     name = "PhotoScanner",
     permissions = [
         Permission(strings = [android.Manifest.permission.READ_MEDIA_IMAGES], alias = "images"),
+        Permission(strings = [android.Manifest.permission.READ_MEDIA_VIDEO], alias = "video"),
         Permission(
             strings = [android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED],
             alias = "selected",
@@ -32,7 +33,8 @@ class PhotoScannerPlugin : Plugin() {
 
     @PluginMethod
     fun requestPhotoAccess(call: PluginCall) {
-        if (PhotoAccess.current(context) != "denied") {
+        // Asks again when only videos are missing: photos keep working if the user says no.
+        if (PhotoAccess.current(context) != "denied" && PhotoAccess.videos(context) != "denied") {
             call.resolve(PhotoAccess.payload(context))
             return
         }
@@ -55,7 +57,14 @@ class PhotoScannerPlugin : Plugin() {
         val since = call.getLong("since")
         Thread {
             try {
-                val page = MediaStoreImages.scan(context, limit, offset, since)
+                val page = MediaStoreImages.scan(
+                    context,
+                    limit,
+                    offset,
+                    since,
+                    images = PhotoAccess.current(context) != "denied",
+                    videos = PhotoAccess.videos(context) != "denied",
+                )
                 val result = JSObject()
                 result.put("photos", page.photos)
                 call.resolve(result)
@@ -76,7 +85,11 @@ class PhotoScannerPlugin : Plugin() {
         Thread {
             try {
                 val result = JSObject()
-                result.put("ids", MediaStoreImages.listIds(context))
+                result.put("ids", MediaStoreImages.listIds(
+                        context,
+                        images = PhotoAccess.current(context) != "denied",
+                        videos = PhotoAccess.videos(context) != "denied",
+                    ))
                 call.resolve(result)
             } catch (security: SecurityException) {
                 call.reject("Photo access is required to scan this device.")

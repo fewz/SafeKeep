@@ -7,7 +7,7 @@ import { IconComponent } from '../../components/icon/icon.component';
 import { PhotoThumbComponent } from '../../components/photo-thumb/photo-thumb.component';
 import { toUserMessage } from '../../core/errors/app-error';
 import { NextcloudSettings } from '../../core/models/nextcloud.model';
-import { Photo, PhotoCounts } from '../../core/models/photo.model';
+import { isVideo, Photo, PhotoCounts } from '../../core/models/photo.model';
 import { UploadJob } from '../../core/models/upload-job.model';
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { NetworkMonitor } from '../../core/services/network-monitor';
@@ -23,6 +23,8 @@ export interface UploadRow {
   name: string;
   uri: string;
   meta: string;
+  /** The file is a video, so the thumbnail fallback shows the video icon. */
+  video: boolean;
   percent: number;
 }
 
@@ -187,9 +189,10 @@ export class UploadsPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
       const folder = job.remotePath.split('/').slice(0, -1).join('/');
       rows.push({
         job,
-        name: photo?.fileName ?? job.remotePath.split('/').pop() ?? 'Photo',
+        name: photo?.fileName ?? job.remotePath.split('/').pop() ?? 'File',
         uri: photo?.uri ?? job.localUri,
         meta: photo ? `${formatBytes(photo.sizeBytes)} · ${folder}` : folder,
+        video: photo ? isVideo(photo) : false,
         percent: Math.round(Math.max(0, Math.min(1, job.progress)) * 100),
       });
     }

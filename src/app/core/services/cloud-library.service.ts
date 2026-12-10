@@ -3,7 +3,7 @@ import { AppError, NetworkError } from '../errors/app-error';
 import { CloudCounts, CloudFilter, CloudFolder, CloudPhoto, CloudPhotoQuery, CloudSection } from '../models/cloud-photo.model';
 import { NextcloudSession } from '../models/nextcloud.model';
 import { CloudLibraryProvider } from '../nextcloud/cloud-storage';
-import { isPhotoEntry, RemoteEntry } from '../nextcloud/remote-listing';
+import { isPhotoEntry, mediaMimeType, RemoteEntry } from '../nextcloud/remote-listing';
 import { monthFolderIndex, webFileUrl } from '../nextcloud/remote-path';
 import { PreviewResult } from '../nextcloud/webdav-transport';
 import { PhotoRepository } from '../repositories/photo.repository';
@@ -106,7 +106,7 @@ export class CloudLibraryService {
    */
   async saveToPhone(photo: CloudPhoto): Promise<boolean> {
     if (!this.network.isOnline()) {
-      throw new NetworkError('You are offline. Connect to save this photo.');
+      throw new NetworkError('You are offline. Connect to save it.');
     }
     const result = await this.cloud.saveToDevice(await this.session(), photo);
     if (!result.saved) {
@@ -242,7 +242,7 @@ function toCloudPhoto(entry: RemoteEntry, folder: CloudFolder): Omit<CloudPhoto,
     remotePath: entry.path,
     folder: folder.path,
     fileName: entry.name,
-    mimeType: entry.mimeType,
+    mimeType: mediaMimeType(entry),
     sizeBytes: entry.sizeBytes,
     lastModified: entry.lastModified,
     etag: entry.etag,

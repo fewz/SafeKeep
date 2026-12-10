@@ -157,7 +157,7 @@ class UploadWorker(
             UploadOutcome.DONE
         } catch (_: Exception) {
             Log.w(TAG, "Upload failed")
-            finishFailure(database, job, photo.id, "The photo could not be uploaded. Try again.")
+            finishFailure(database, job, photo.id, "The file could not be uploaded. Try again.")
         }
     }
 
@@ -234,7 +234,7 @@ private fun message(result: WebDavClient.Result, kind: String): String {
         return "WebDAV unavailable."
     }
     if (kind == "upload") {
-        return "The photo could not be uploaded. Try again."
+        return "The file could not be uploaded. Try again."
     }
     if (kind == "directory") {
         return "The backup folder could not be created."

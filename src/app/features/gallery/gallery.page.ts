@@ -16,7 +16,7 @@ import { CloudPhotoViewerComponent } from '../../components/cloud-photo-viewer/c
 import { CloudThumbComponent } from '../../components/cloud-thumb/cloud-thumb.component';
 import { IconComponent } from '../../components/icon/icon.component';
 import { PhotoThumbComponent } from '../../components/photo-thumb/photo-thumb.component';
-import { PhotoViewerComponent } from '../../components/photo-viewer/photo-viewer.component';
+import { PhotoViewerComponent, ViewerVideo, viewerVideo } from '../../components/photo-viewer/photo-viewer.component';
 import {
   DEFAULT_REMOTE_FOLDER,
   GALLERY_PAGE_SIZE,
@@ -25,11 +25,13 @@ import {
 } from '../../core/constants/app.constants';
 import { toUserMessage } from '../../core/errors/app-error';
 import { CloudPhoto } from '../../core/models/cloud-photo.model';
-import { Photo, PhotoCounts, PhotoQuery } from '../../core/models/photo.model';
+import { isVideo, Photo, PhotoCounts, PhotoQuery } from '../../core/models/photo.model';
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { CloudLibraryService } from '../../core/services/cloud-library.service';
 import { NetworkMonitor } from '../../core/services/network-monitor';
 import { SecureCredentialStore } from '../../core/services/secure-credential.store';
+import { durationLabel, formatDuration } from '../../core/utils/duration';
+import { mediaCount } from '../../core/utils/media-count';
 import { BackupPlan, UploadQueueService } from '../../core/services/upload-queue.service';
 import { CloudGallery, updatedLabel } from './cloud-gallery';
 import { groupByDay } from './photo-sections';
@@ -210,7 +212,8 @@ export class GalleryPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
 
   cloudTileLabel(photo: CloudPhoto): string {
     const where = photo.onPhone ? 'also on this phone' : 'only in Nextcloud';
-    return `${photo.fileName}, ${where}. Open full screen`;
+    const kind = this.isCloudVideo(photo) ? 'video, ' : '';
+    return `${photo.fileName}, ${kind}${where}. Open full screen`;
   }
 
   setFilter(filter: GalleryFilter): void {
@@ -361,11 +364,13 @@ export class GalleryPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
     this.busy.set(true);
     try {
       const queued = await this.uploads.startBackup(pending.plan);
-      const noun = queued === 1 ? 'photo' : 'photos';
+      const { toUpload, videosToUpload } = pending.plan;
+      const what =
+        queued === toUpload.length
+          ? mediaCount(toUpload.length - videosToUpload, videosToUpload)
+          : `${this.format(queued)} ${queued === 1 ? 'item' : 'items'}`;
       this.feedback.set({
-        text: this.online()
-          ? `Backing up ${this.format(queued)} ${noun}.`
-          : `${this.format(queued)} ${noun} will upload when you are back online.`,
+        text: this.online() ? `Backing up ${what}.` : `${what} will upload when you are back online.`,
         error: false,
         showUploads: true,
       });
@@ -373,7 +378,7 @@ export class GalleryPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
       await this.reload();
     } catch (error) {
       this.feedback.set({
-        text: toUserMessage(error, 'Those photos could not be added to the upload queue. Try again.'),
+        text: toUserMessage(error, 'The selection could not be added to the upload queue. Try again.'),
         error: true,
         showUploads: false,
       });
@@ -393,16 +398,38 @@ export class GalleryPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
     return 'pending';
   }
 
+  isVideo(photo: Photo): boolean {
+    return isVideo(photo);
+  }
+
+  isCloudVideo(photo: CloudPhoto): boolean {
+    return isVideo(photo);
+  }
+
+  /** `0:42` for the tile badge, or nothing when the length is unknown. */
+  length(photo: Photo): string {
+    return photo.durationMs ? formatDuration(photo.durationMs) : '';
+  }
+
+  viewerVideoOf(photo: Photo): ViewerVideo | null {
+    return viewerVideo(photo);
+  }
+
   label(photo: Photo): string | null {
     return TILE_LABELS[this.state(photo)] ?? null;
   }
 
   tileLabel(photo: Photo): string {
     const state = STATE_LABELS[this.state(photo)];
+    const kind = isVideo(photo)
+      ? photo.durationMs
+        ? `video, ${durationLabel(photo.durationMs)}, `
+        : 'video, '
+      : '';
     if (this.selecting()) {
-      return `${photo.fileName}, ${state}`;
+      return `${photo.fileName}, ${kind}${state}`;
     }
-    return `${photo.fileName}, ${state}. Open full screen; hold to select`;
+    return `${photo.fileName}, ${kind}${state}. Open full screen; hold to select`;
   }
 
   open(path: string): void {

@@ -48,7 +48,7 @@ class NextcloudWebDavPlugin : Plugin() {
         val jobId = call.getString("jobId") ?: ""
         val mimeType = call.getString("mimeType") ?: "application/octet-stream"
         if (url.isNullOrBlank() || username.isNullOrBlank() || appPassword.isNullOrEmpty() || localUri.isNullOrBlank()) {
-            call.reject("The photo could not be uploaded. Try again.", "upload")
+            call.reject("The file could not be uploaded. Try again.", "upload")
             return
         }
         Thread {
@@ -63,7 +63,7 @@ class NextcloudWebDavPlugin : Plugin() {
             } catch (error: Exception) {
                 Log.e(TAG, "WebDAV upload failed", error)
                 deliver(call) {
-                    call.reject(error.message ?: "The photo could not be uploaded. Try again.", "upload", error)
+                    call.reject(error.message ?: "The file could not be uploaded. Try again.", "upload", error)
                 }
             }
         }.start()
@@ -98,7 +98,7 @@ class NextcloudWebDavPlugin : Plugin() {
         val appPassword = call.getString("appPassword")
         val fileName = call.getString("fileName")
         if (url.isNullOrBlank() || username.isNullOrBlank() || appPassword.isNullOrEmpty() || fileName.isNullOrBlank()) {
-            call.reject("The photo could not be saved.")
+            call.reject("The file could not be saved.")
             return
         }
         val mimeType = call.getString("mimeType") ?: "image/jpeg"
@@ -110,7 +110,7 @@ class NextcloudWebDavPlugin : Plugin() {
                 deliver(call) { call.resolve(result) }
             } catch (error: Exception) {
                 Log.w(TAG, "Saving a photo from Nextcloud failed", error)
-                deliver(call) { call.reject(error.message ?: "The photo could not be saved.") }
+                deliver(call) { call.reject(error.message ?: "The file could not be saved.") }
             }
         }.start()
     }

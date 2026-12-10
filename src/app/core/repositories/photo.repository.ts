@@ -34,6 +34,7 @@ export class PhotoRepository {
         dateTaken: scanned.dateTaken,
         dateModified: scanned.dateModified,
         relativePath: scanned.relativePath,
+        durationMs: scanned.durationMs,
         reviewStatus: 'pending',
         uploadStatus: 'not_required',
         uploadProgress: 0,
@@ -55,6 +56,7 @@ export class PhotoRepository {
       dateTaken: scanned.dateTaken,
       dateModified: scanned.dateModified,
       relativePath: scanned.relativePath,
+      durationMs: scanned.durationMs ?? existing.durationMs,
       mediaMissing: false,
       updatedAt: now,
     });
@@ -89,8 +91,8 @@ export class PhotoRepository {
     return this.store.refreshDuplicateGroups();
   }
 
-  markMissingExcept(mediaStoreIds: readonly string[]): Promise<void> {
-    return this.store.markMissingExcept(mediaStoreIds);
+  markMissingExcept(mediaStoreIds: readonly string[], options?: { includeVideos?: boolean }): Promise<void> {
+    return this.store.markMissingExcept(mediaStoreIds, options);
   }
 
   async saveDecision(photo: Photo, action: ReviewAction): Promise<void> {
@@ -224,6 +226,7 @@ export class PhotoRepository {
       dateTaken: saved.dateTaken,
       dateModified: saved.dateModified,
       relativePath: saved.relativePath,
+      durationMs: saved.durationMs,
       reviewStatus: 'keep',
       uploadStatus: 'uploaded',
       uploadProgress: 1,

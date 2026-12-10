@@ -36,7 +36,7 @@ export class NextcloudAuthenticationError extends AppError {
 }
 
 export class NextcloudUploadError extends AppError {
-  constructor(message = 'The photo could not be uploaded. Try again.', options?: { cause?: unknown }) {
+  constructor(message = 'The file could not be uploaded. Try again.', options?: { cause?: unknown }) {
     super(message, 'nextcloud_upload', options);
   }
 }

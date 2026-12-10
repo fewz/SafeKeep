@@ -11,7 +11,7 @@ import { IconComponent } from '../icon/icon.component';
     @if (src()) {
       <img [src]="src()" [alt]="alt()" loading="lazy" decoding="async" />
     } @else {
-      <span class="pf-thumb__fallback"><app-icon name="image" [size]="22" /></span>
+      <span class="pf-thumb__fallback"><app-icon [name]="video() ? 'video' : 'image'" [size]="22" /></span>
     }
   `,
   host: { class: 'pf-thumb', '[class.pf-thumb--contain]': "fit() === 'contain'" },
@@ -21,6 +21,8 @@ import { IconComponent } from '../icon/icon.component';
 export class PhotoThumbComponent {
   readonly uri = input.required<string>();
   readonly alt = input('');
+  /** Shows the video icon when there is no preview. */
+  readonly video = input(false);
   readonly size = input(THUMBNAIL_SIZE);
   /** 'cover' crops to fill a tile; 'contain' shows the whole photo. */
   readonly fit = input<'cover' | 'contain'>('cover');

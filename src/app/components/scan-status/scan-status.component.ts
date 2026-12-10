@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { Router } from '@angular/router';
 
 import { PhotoScannerService } from '../../core/services/photo-scanner.service';
+import { mediaCount } from '../../core/utils/media-count';
 import { IconComponent } from '../icon/icon.component';
 
 const DONE_VISIBLE_MS = 8000;
@@ -18,14 +19,14 @@ const DONE_VISIBLE_MS = 8000;
               <app-icon class="pf-spin" name="spinner" [stroke]="2.4" />
             </span>
             <span class="pf-scan-popup__text">
-              <strong>Scanning photos…</strong>
+              <strong>Scanning photos and videos…</strong>
               <span class="pf-caption">{{ foundLabel() }} · you can keep using the app</span>
             </span>
             <button type="button" class="pf-scan-popup__close" aria-label="Hide scan progress" (click)="dismiss()">
               <app-icon name="close" [size]="18" [stroke]="2" />
             </button>
           </div>
-          <div class="pf-progress pf-progress--thin" role="progressbar" aria-label="Scanning photos">
+          <div class="pf-progress pf-progress--thin" role="progressbar" aria-label="Scanning photos and videos">
             <div class="pf-progress__fill pf-indeterminate"></div>
           </div>
         </div>
@@ -62,11 +63,16 @@ export class ScanStatusComponent {
     return found ? `${format(found)} found so far` : 'Reading your gallery';
   });
   readonly doneLabel = computed(() => {
-    const inserted = this.status().inserted;
+    const { inserted, insertedVideos } = this.status();
     if (inserted === 0) {
-      return 'No new photos';
+      return 'No new photos or videos';
     }
-    return `${format(inserted)} new ${inserted === 1 ? 'photo' : 'photos'} ready to review`;
+    const photos = inserted - insertedVideos;
+    if (photos > 0 && insertedVideos > 0) {
+      return `${mediaCount(photos, insertedVideos)} new`;
+    }
+    const noun = insertedVideos > 0 ? 'video' : 'photo';
+    return `${format(inserted)} new ${noun}${inserted === 1 ? '' : 's'} ready to review`;
   });
 
   constructor() {

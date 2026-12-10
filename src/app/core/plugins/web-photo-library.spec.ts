@@ -34,7 +34,29 @@ describe('web photo library', () => {
 
     expect(photos.map((photo) => photo.fileName)).toEqual(['new.jpg']);
   });
+
+  it('picks up videos with a video MIME type, also when the browser reports none', async () => {
+    useWebPhotoFiles([
+      video('clip.mp4', 3_000, 'clip.mp4', 'video/mp4'),
+      video('trip.mov', 2_000, 'trip.mov', ''),
+      image('still.jpg', 1_000, 'still.jpg'),
+    ]);
+
+    const photos = await scanWebPhotos({});
+
+    expect(photos.map((photo) => [photo.fileName, photo.mimeType])).toEqual([
+      ['clip.mp4', 'video/mp4'],
+      ['trip.mov', 'video/quicktime'],
+      ['still.jpg', 'image/jpeg'],
+    ]);
+  });
 });
+
+function video(name: string, lastModified: number, relativePath: string, type: string): File {
+  const file = new File([new Uint8Array([1, 2, 3, 4])], name, { type, lastModified });
+  Object.defineProperty(file, 'webkitRelativePath', { value: relativePath });
+  return file;
+}
 
 function image(name: string, lastModified: number, relativePath: string): File {
   const file = new File([new Uint8Array([1, 2, 3, 4])], name, { type: 'image/jpeg', lastModified });

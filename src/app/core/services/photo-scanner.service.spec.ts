@@ -1,5 +1,5 @@
 import { MemoryPhotoStore } from '../database/memory-photo.store';
-import { PhotoAccess, ScannedPhoto } from '../models/photo.model';
+import { isVideo, PhotoAccess, ScannedPhoto } from '../models/photo.model';
 import { MediaLibrary, ScanPhotosOptions } from '../plugins/media-library';
 import { PhotoRepository } from '../repositories/photo.repository';
 import { MediaPermissionError } from '../errors/app-error';
@@ -8,14 +8,16 @@ import { PhotoScannerService } from './photo-scanner.service';
 
 class FakeMediaLibrary implements MediaLibrary {
   access: PhotoAccess = 'granted';
+  /** Leave unset for a platform with one permission for both. */
+  videoAccess?: PhotoAccess;
   photos: ScannedPhoto[] = [];
 
   checkPermissions() {
-    return Promise.resolve({ photos: this.access });
+    return Promise.resolve({ photos: this.access, videos: this.videoAccess });
   }
 
   requestPermissions() {
-    return Promise.resolve({ photos: this.access });
+    return Promise.resolve({ photos: this.access, videos: this.videoAccess });
   }
 
   scanPhotos(options: ScanPhotosOptions) {
@@ -25,7 +27,9 @@ class FakeMediaLibrary implements MediaLibrary {
   }
 
   listPhotoIds() {
-    return Promise.resolve({ ids: this.photos.map((photo) => photo.mediaStoreId) });
+    // Like the phone: kinds without permission are left out of the list.
+    const visible = this.videoAccess === 'denied' ? this.photos.filter((photo) => !isVideo(photo)) : this.photos;
+    return Promise.resolve({ ids: visible.map((photo) => photo.mediaStoreId) });
   }
 
   getPhotoThumbnail() {
@@ -52,6 +56,16 @@ function photo(id: string, taken: number): ScannedPhoto {
     height: 20,
     dateTaken: taken,
     dateModified: taken,
+  };
+}
+
+function video(id: string, taken: number, durationMs = 42_000): ScannedPhoto {
+  return {
+    ...photo(id, taken),
+    fileName: `${id}.mp4`,
+    mimeType: 'video/mp4',
+    sizeBytes: 5_000_000,
+    durationMs,
   };
 }
 
@@ -151,7 +165,7 @@ describe('PhotoScannerService', () => {
     expect(second).toBe(first);
     await first;
     expect(found).toEqual([0, 2]);
-    expect(scanner.status()).toEqual({ state: 'done', found: 3, inserted: 3, hidden: false });
+    expect(scanner.status()).toEqual({ state: 'done', found: 3, inserted: 3, insertedVideos: 0, hidden: false });
 
     scanner.dismissStatus();
     expect(scanner.status().state).toBe('idle');
@@ -174,5 +188,68 @@ describe('PhotoScannerService', () => {
     media.access = 'denied';
     await expect(scanner.scan()).rejects.toBeInstanceOf(MediaPermissionError);
     expect(scanner.status().state).toBe('idle');
+  });
+
+  it('stores a scanned video with its MIME type and length and counts it separately', async () => {
+    const store = new MemoryPhotoStore();
+    await store.initialize();
+    const repository = new PhotoRepository(store);
+    const media = new FakeMediaLibrary();
+    media.photos = [video('v1', 30), photo('p1', 20), video('v2', 10, 65_000)];
+    const scanner = new PhotoScannerService(media, repository, new Logger(), 2);
+
+    const summary = await scanner.scan();
+
+    expect(summary).toMatchObject({ inserted: 3, insertedVideos: 2 });
+    expect(scanner.status()).toMatchObject({ inserted: 3, insertedVideos: 2 });
+    expect(await repository.findByMediaStoreId('v1')).toMatchObject({
+      mimeType: 'video/mp4',
+      durationMs: 42_000,
+      reviewStatus: 'pending',
+    });
+    expect(await repository.findByMediaStoreId('v2')).toMatchObject({ durationMs: 65_000 });
+    expect((await repository.findByMediaStoreId('p1'))?.durationMs).toBeUndefined();
+  });
+
+  it('keeps the review status of a video on rescan', async () => {
+    const store = new MemoryPhotoStore();
+    await store.initialize();
+    const repository = new PhotoRepository(store);
+    const media = new FakeMediaLibrary();
+    media.photos = [video('v1', 30)];
+    const scanner = new PhotoScannerService(media, repository, new Logger(), 10);
+    await scanner.scan();
+    const saved = await repository.findByMediaStoreId('v1');
+    await repository.update({ ...saved!, reviewStatus: 'delete' });
+
+    const second = await scanner.scan();
+
+    expect(second).toMatchObject({ inserted: 0, insertedVideos: 0, updated: 1 });
+    expect(await repository.findByMediaStoreId('v1')).toMatchObject({ reviewStatus: 'delete', durationMs: 42_000 });
+  });
+
+  it('does not mark video rows missing when video access is off', async () => {
+    const store = new MemoryPhotoStore();
+    await store.initialize();
+    const repository = new PhotoRepository(store);
+    const media = new FakeMediaLibrary();
+    media.photos = [video('v1', 30), photo('p1', 20)];
+    const scanner = new PhotoScannerService(media, repository, new Logger(), 10);
+    await scanner.scan();
+
+    // The user turns video access off: the scan sees photos only.
+    media.videoAccess = 'denied';
+    media.photos = [photo('p1', 20)];
+    const summary = await scanner.scan();
+
+    expect(summary.videoAccess).toBe('denied');
+    expect((await repository.findByMediaStoreId('v1'))?.mediaMissing).toBe(false);
+    expect((await repository.findByMediaStoreId('p1'))?.mediaMissing).toBe(false);
+
+    // With video access a video that is really gone is marked missing, as a photo would be.
+    media.videoAccess = 'granted';
+    media.photos = [photo('p1', 20)];
+    await scanner.scan();
+    expect((await repository.findByMediaStoreId('v1'))?.mediaMissing).toBe(true);
   });
 });

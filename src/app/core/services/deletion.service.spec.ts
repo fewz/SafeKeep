@@ -67,7 +67,7 @@ describe('DeletionService', () => {
     const saved = await repository.findByMediaStoreId('1');
     expect(saved?.mediaMissing).toBe(false);
     expect(saved?.reviewStatus).toBe('delete');
-    expect(saved?.deleteError).toBe('The photo could not be uploaded. Try again.');
+    expect(saved?.deleteError).toBe('The file could not be uploaded. Try again.');
   });
 
   it('blocks deletion when the server is unreachable', async () => {
@@ -203,6 +203,54 @@ describe('DeletionService', () => {
     expect(await repository.findByMediaStoreId('1')).toMatchObject({
       deleteError: 'Uploads are paused. This photo was not deleted.',
     });
+  });
+
+  it('uploads a video without a verified backup before deleting it', async () => {
+    await repository.upsertFromScan({
+      mediaStoreId: '2',
+      uri: 'content://media/external/video/media/2',
+      fileName: 'VID_001.mp4',
+      mimeType: 'video/mp4',
+      sizeBytes: 5_000_000,
+      width: 1920,
+      height: 1080,
+      dateTaken: Date.UTC(2026, 9, 9),
+      dateModified: Date.UTC(2026, 9, 9),
+      durationMs: 42_000,
+    });
+    const video = await repository.findByMediaStoreId('2');
+    await review.decide(video!.id, 'delete');
+
+    const report = await deletion.deleteMarked([video!.id]);
+
+    expect(cloud.uploads).toEqual(['PhotoFlow/2026/October/VID_001.mp4']);
+    expect(report.message).toBe('Deleted 1 video.');
+    expect(deleter.calls).toEqual([[{ mediaStoreId: '2', uri: 'content://media/external/video/media/2' }]]);
+    expect(await repository.findByMediaStoreId('2')).toMatchObject({ mediaMissing: true });
+  });
+
+  it('does not delete a video when its backup fails and names it a video', async () => {
+    cloud.failUpload = true;
+    await repository.upsertFromScan({
+      mediaStoreId: '2',
+      uri: 'content://media/external/video/media/2',
+      fileName: 'VID_001.mp4',
+      mimeType: 'video/mp4',
+      sizeBytes: 5_000_000,
+      width: 1920,
+      height: 1080,
+      dateTaken: Date.UTC(2026, 9, 9),
+      dateModified: Date.UTC(2026, 9, 9),
+    });
+    const video = await repository.findByMediaStoreId('2');
+    await review.decide(video!.id, 'delete');
+
+    const report = await deletion.deleteMarked([video!.id]);
+
+    expect(report.deleted).toBe(0);
+    expect(report.message).toBe('This video was not deleted.');
+    expect(deleter.calls).toHaveLength(0);
+    expect((await repository.findByMediaStoreId('2'))?.mediaMissing).toBe(false);
   });
 
   async function markForDeletion() {

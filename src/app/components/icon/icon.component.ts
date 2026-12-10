@@ -20,6 +20,7 @@ export type IconName =
   | 'logo'
   | 'pause-circle'
   | 'phone'
+  | 'play'
   | 'refresh'
   | 'settings'
   | 'shield'
@@ -27,6 +28,7 @@ export type IconName =
   | 'trash'
   | 'undo'
   | 'uploads'
+  | 'video'
   | 'warning'
   | 'wifi-off';
 
@@ -99,6 +101,13 @@ export type IconName =
           <rect x="3" y="4" width="18" height="16" rx="2"></rect>
           <circle cx="9" cy="10" r="2"></circle>
           <path d="M21 16l-5-5-9 9"></path>
+        }
+        @case ('play') {
+          <path d="M8.5 5.5v13L19 12z"></path>
+        }
+        @case ('video') {
+          <rect x="3" y="6" width="13" height="12" rx="2"></rect>
+          <path d="M16 10.5l5-3v9l-5-3z"></path>
         }
         @case ('lock') {
           <rect x="5" y="11" width="14" height="9" rx="2"></rect>

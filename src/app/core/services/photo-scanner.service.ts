@@ -3,15 +3,19 @@ import { Capacitor } from '@capacitor/core';
 
 import { SCAN_PAGE_SIZE, SETTING_LAST_SCAN_ACCESS } from '../constants/app.constants';
 import { MediaPermissionError, MediaStoreError } from '../errors/app-error';
-import { PhotoAccess } from '../models/photo.model';
+import { PhotoAccess, isVideo } from '../models/photo.model';
 import { MediaLibrary } from '../plugins/media-library';
 import { PhotoRepository } from '../repositories/photo.repository';
 import { Logger } from './logger.service';
 
 export interface ScanSummary {
+  /** New rows, photos and videos together. */
   inserted: number;
+  /** How many of `inserted` are videos. */
+  insertedVideos: number;
   updated: number;
   access: PhotoAccess;
+  videoAccess: PhotoAccess;
 }
 
 /** Shown by the scan popup. `found` counts photos read so far in this run. */
@@ -19,10 +23,11 @@ export interface ScanStatus {
   state: 'idle' | 'scanning' | 'done';
   found: number;
   inserted: number;
+  insertedVideos: number;
   hidden: boolean;
 }
 
-const IDLE_STATUS: ScanStatus = { state: 'idle', found: 0, inserted: 0, hidden: false };
+const IDLE_STATUS: ScanStatus = { state: 'idle', found: 0, inserted: 0, insertedVideos: 0, hidden: false };
 
 export class PhotoScannerService {
   readonly status = signal<ScanStatus>(IDLE_STATUS);
@@ -55,7 +60,13 @@ export class PhotoScannerService {
     this.status.set({ ...IDLE_STATUS, state: 'scanning' });
     try {
       const summary = await this.scanLibrary();
-      this.status.set({ state: 'done', found: this.status().found, inserted: summary.inserted, hidden: false });
+      this.status.set({
+        state: 'done',
+        found: this.status().found,
+        inserted: summary.inserted,
+        insertedVideos: summary.insertedVideos,
+        hidden: false,
+      });
       return summary;
     } catch (error) {
       this.status.set(IDLE_STATUS);
@@ -76,7 +87,9 @@ export class PhotoScannerService {
     }
 
     let offset = 0;
+    const videoAccess = permission.videos ?? permission.photos;
     let inserted = 0;
+    let insertedVideos = 0;
     let updated = 0;
     try {
       for (;;) {
@@ -88,6 +101,9 @@ export class PhotoScannerService {
           const result = await this.photos.upsertFromScan(photo);
           if (result === 'inserted') {
             inserted += 1;
+            if (isVideo(photo)) {
+              insertedVideos += 1;
+            }
           } else {
             updated += 1;
           }
@@ -101,7 +117,8 @@ export class PhotoScannerService {
 
       if (permission.photos === 'granted') {
         const ids = await this.media.listPhotoIds();
-        await this.photos.markMissingExcept(ids.ids);
+        // Without video access the id list has no videos; their rows must not be marked missing.
+        await this.photos.markMissingExcept(ids.ids, { includeVideos: videoAccess === 'granted' });
       }
       await this.photos.refreshDuplicateGroups();
     } catch (error) {
@@ -112,7 +129,13 @@ export class PhotoScannerService {
       throw new MediaStoreError('The photo library could not be read. Try again.', { cause: error });
     }
 
-    this.logger.info('PhotoScanner', 'Scan finished', { inserted, updated, access: permission.photos });
-    return { inserted, updated, access: permission.photos };
+    this.logger.info('PhotoScanner', 'Scan finished', {
+      inserted,
+      insertedVideos,
+      updated,
+      access: permission.photos,
+      videoAccess,
+    });
+    return { inserted, insertedVideos, updated, access: permission.photos, videoAccess };
   }
 }

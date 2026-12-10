@@ -54,11 +54,11 @@
             @if (counts().pending) {
               <h2 id="review-title" class="pf-hero__eyebrow">Waiting for review</h2>
               <p class="pf-display">{{ format(counts().pending) }}</p>
-              <p class="pf-hero__sub">photos left to sort</p>
+              <p class="pf-hero__sub">left to sort</p>
             } @else {
               <h2 id="review-title" class="pf-hero__eyebrow">All caught up</h2>
               <p class="pf-hero__headline">Nothing left</p>
-              <p class="pf-hero__sub">Every photo has a decision.</p>
+              <p class="pf-hero__sub">Everything has a decision.</p>
             }
           </div>
           <div class="hero-stack" aria-hidden="true">
@@ -82,7 +82,7 @@
           <div
             class="pf-progress pf-progress--dark"
             role="progressbar"
-            aria-label="Reviewed photos"
+            aria-label="Review progress"
             aria-valuemin="0"
             aria-valuemax="100"
             [attr.aria-valuenow]="reviewPercent()"
@@ -135,7 +135,7 @@
             <div class="pf-progress__fill" [style.width.%]="backupPercent()"></div>
           </div>
           <p class="pf-body-muted">
-            {{ format(counts().backedUp) }} of {{ format(counts().kept) }} kept photos are backed up
+            {{ format(counts().backedUp) }} of {{ format(counts().kept) }} kept items are backed up
           </p>
         } @else {
           <p class="pf-body-muted">Photos you keep are backed up here.</p>
@@ -159,7 +159,7 @@
           </div>
         }
       } @else {
-        <p class="pf-body-muted">Add your server so the photos you keep are backed up.</p>
+        <p class="pf-body-muted">Add your server so the photos and videos you keep are backed up.</p>
         <button type="button" class="pf-button pf-button--secondary" (click)="open('/settings')">Set up Nextcloud</button>
       }
     </section>
@@ -204,7 +204,7 @@
           <app-icon name="refresh" [size]="22" />
           <span class="pf-row-button__text">
             <span class="pf-row-button__title">{{ rescanLabel() }}</span>
-            <span class="pf-caption">{{ format(counts().total) }} photos {{ web ? 'in this folder' : 'on this device' }}</span>
+            <span class="pf-caption">{{ format(counts().total) }} items {{ web ? 'in this folder' : 'on this device' }}</span>
           </span>
           <app-icon class="row-chevron" name="chevron-right" [size]="18" [stroke]="2" />
         </button>
@@ -212,7 +212,7 @@
     }
 
     @if (access() === 'limited') {
-      <p class="pf-body-muted">Only the photos you selected are visible. PhotoFlow will not treat the rest as deleted.</p>
+      <p class="pf-body-muted">Only the photos and videos you selected are visible. PhotoFlow will not treat the rest as deleted.</p>
     }
   </div>
 </ion-content>

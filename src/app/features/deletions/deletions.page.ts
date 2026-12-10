@@ -17,10 +17,11 @@ import { IconComponent } from '../../components/icon/icon.component';
 import { PhotoThumbComponent } from '../../components/photo-thumb/photo-thumb.component';
 import { GALLERY_PAGE_SIZE } from '../../core/constants/app.constants';
 import { toUserMessage } from '../../core/errors/app-error';
-import { hasVerifiedBackup, Photo } from '../../core/models/photo.model';
+import { hasVerifiedBackup, isVideo, Photo } from '../../core/models/photo.model';
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { DeletionReport, DeletionService } from '../../core/services/deletion.service';
 import { formatBytes } from '../../core/utils/bytes';
+import { mediaCountOf } from '../../core/utils/media-count';
 
 interface PendingDelete {
   summary: DeleteSummary;
@@ -67,6 +68,11 @@ export class DeletionsPage implements ViewWillEnter {
   readonly pending = signal<PendingDelete | null>(null);
 
   readonly failed = computed(() => this.photos().filter((photo) => photo.deleteError));
+  readonly failedLabel = computed(() => {
+    const failed = this.failed();
+    return `${mediaCountOf(failed)} ${failed.length === 1 ? 'wasn’t' : 'weren’t'} deleted`;
+  });
+  readonly isVideo = isVideo;
   readonly selectedPhotos = computed(() => this.photos().filter((photo) => this.selected().has(photo.id)));
   readonly selectedBytes = computed(() => this.selectedPhotos().reduce((sum, photo) => sum + photo.sizeBytes, 0));
 
@@ -166,7 +172,7 @@ export class DeletionsPage implements ViewWillEnter {
       this.selected.set(new Set());
       await this.reload();
     } catch (error) {
-      this.feedback.set({ text: toUserMessage(error, 'Those photos could not be deleted. Try again.'), error: true });
+      this.feedback.set({ text: toUserMessage(error, 'They could not be deleted. Try again.'), error: true });
     } finally {
       this.busy.set(false);
       this.pending.set(null);
@@ -178,7 +184,7 @@ export class DeletionsPage implements ViewWillEnter {
   }
 
   tileLabel(photo: Photo): string {
-    const parts = [photo.fileName, formatBytes(photo.sizeBytes)];
+    const parts = [photo.fileName, ...(isVideo(photo) ? ['video'] : []), formatBytes(photo.sizeBytes)];
     if (hasVerifiedBackup(photo)) {
       parts.push('backed up');
     }

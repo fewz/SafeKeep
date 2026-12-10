@@ -64,13 +64,13 @@ export class NextcloudWebDavWeb {
   async upload(call: WebDavUpload): Promise<WebDavResult> {
     const file = await readWebPhoto(call.localUri);
     if (!file) {
-      return { status: 0, error: 'The photo could not be read. Choose the folder again.' };
+      return { status: 0, error: 'The file could not be read. Choose the folder again.' };
     }
     let bytes: ArrayBuffer;
     try {
       bytes = await file.arrayBuffer();
     } catch {
-      return { status: 0, error: 'The photo could not be read. Choose the folder again.' };
+      return { status: 0, error: 'The file could not be read. Choose the folder again.' };
     }
     const sha256 = await sha256Hex(bytes);
     this.emit(call.jobId, 0);

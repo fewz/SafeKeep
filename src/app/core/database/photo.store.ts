@@ -23,7 +23,11 @@ export interface PhotoStore {
   listIds(query: Omit<PhotoQuery, 'limit' | 'offset'>): Promise<string[]>;
   counts(): Promise<PhotoCounts>;
   refreshDuplicateGroups(): Promise<void>;
-  markMissingExcept(mediaStoreIds: readonly string[]): Promise<void>;
+  /**
+   * Marks every photo whose id is not listed as missing. With `includeVideos: false` video rows
+   * are left alone, because the scan could not see videos (no video permission).
+   */
+  markMissingExcept(mediaStoreIds: readonly string[], options?: { includeVideos?: boolean }): Promise<void>;
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   pushReviewAction(action: ReviewAction): Promise<void>;

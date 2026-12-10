@@ -20,6 +20,10 @@ import java.util.concurrent.TimeUnit
 object WebDavClient {
     private const val TAG = "WebDav"
 
+    // A large video can take the server minutes to answer after the last byte of the PUT
+    // (it assembles the file and computes checksums), so uploads wait much longer for the reply.
+    private const val UPLOAD_READ_TIMEOUT_SECONDS = 900L
+
     data class Result(
         val status: Int,
         val etag: String?,
@@ -109,8 +113,8 @@ object WebDavClient {
         val sha256 = try {
             sha256Of(context, source)
         } catch (error: Exception) {
-            Log.w(TAG, "Hashing the photo failed", error)
-            return Result(0, null, null, "The photo could not be read.")
+            Log.w(TAG, "Hashing the file failed", error)
+            return Result(0, null, null, "The file could not be read.")
         }
         val body = object : RequestBody() {
             override fun contentType(): MediaType = mediaType
@@ -119,20 +123,24 @@ object WebDavClient {
 
             override fun writeTo(sink: BufferedSink) {
                 val input = context.contentResolver.openInputStream(source)
-                    ?: throw IOException("The photo could not be read.")
+                    ?: throw IOException("The file could not be read.")
                 input.use { stream ->
                     copy(stream, sink, length, onProgress)
                 }
             }
         }
         val headers = mapOf("OC-Checksum" to "SHA256:$sha256")
-        val result = execute("PUT", url, username, password, null, body, 0, headers = headers)
+        val result = execute(
+            "PUT", url, username, password, null, body, 0,
+            headers = headers,
+            readTimeoutSeconds = UPLOAD_READ_TIMEOUT_SECONDS,
+        )
         return if (result.status == 0) result else result.copy(sha256 = sha256)
     }
 
     private fun sha256Of(context: Context, uri: Uri): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("The photo could not be read.")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("The file could not be read.")
         input.use { stream ->
             val buffer = ByteArray(64 * 1024)
             while (true) {
@@ -156,6 +164,7 @@ object WebDavClient {
         timeoutSeconds: Long,
         readBody: Boolean = false,
         headers: Map<String, String> = emptyMap(),
+        readTimeoutSeconds: Long? = null,
     ): Result {
         return try {
             val builder = Request.Builder()
@@ -168,7 +177,11 @@ object WebDavClient {
                 builder.header(name, value)
             }
             builder.method(method, body)
-            val http = client.newBuilder().callTimeout(timeoutSeconds, TimeUnit.SECONDS).build()
+            val clientBuilder = client.newBuilder().callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            if (readTimeoutSeconds != null) {
+                clientBuilder.readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+            }
+            val http = clientBuilder.build()
             http.newCall(builder.build()).execute().use { response ->
                 val text = if (readBody && response.isSuccessful) response.body?.string() else null
                 val result = Result(response.code, etag(response), null, body = text)

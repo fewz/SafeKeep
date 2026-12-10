@@ -97,8 +97,8 @@ export class SqlitePhotoStore implements PhotoStore {
         id, media_store_id, uri, file_name, mime_type, size_bytes, width, height,
         date_taken, date_modified, relative_path, review_status, upload_status,
         upload_progress, remote_path, remote_etag, sha256, upload_error, delete_error, media_missing,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        created_at, updated_at, duration_ms
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       photoValues(photo),
     );
   }
@@ -109,7 +109,8 @@ export class SqlitePhotoStore implements PhotoStore {
         uri = ?, file_name = ?, mime_type = ?, size_bytes = ?, width = ?, height = ?,
         date_taken = ?, date_modified = ?, relative_path = ?, review_status = ?,
         upload_status = ?, upload_progress = ?, remote_path = ?, remote_etag = ?,
-        sha256 = ?, upload_error = ?, delete_error = ?, media_missing = ?, updated_at = ?
+        sha256 = ?, upload_error = ?, delete_error = ?, media_missing = ?, updated_at = ?,
+        duration_ms = ?
       WHERE id = ?`,
       [
         photo.uri,
@@ -131,6 +132,7 @@ export class SqlitePhotoStore implements PhotoStore {
         photo.deleteError ?? null,
         photo.mediaMissing ? 1 : 0,
         photo.updatedAt,
+        photo.durationMs ?? null,
         photo.id,
       ],
     );
@@ -197,9 +199,10 @@ export class SqlitePhotoStore implements PhotoStore {
     );
   }
 
-  async markMissingExcept(mediaStoreIds: readonly string[]): Promise<void> {
+  async markMissingExcept(mediaStoreIds: readonly string[], options?: { includeVideos?: boolean }): Promise<void> {
     const now = Date.now();
-    await this.run('UPDATE photos SET media_missing = 1, updated_at = ?', [now]);
+    const scope = options?.includeVideos === false ? " WHERE mime_type NOT LIKE 'video/%'" : '';
+    await this.run(`UPDATE photos SET media_missing = 1, updated_at = ?${scope}`, [now]);
     const chunkSize = 400;
     for (let index = 0; index < mediaStoreIds.length; index += chunkSize) {
       const chunk = mediaStoreIds.slice(index, index + chunkSize);
@@ -618,6 +621,7 @@ function photoValues(photo: Photo): unknown[] {
     photo.mediaMissing ? 1 : 0,
     photo.createdAt,
     photo.updatedAt,
+    photo.durationMs ?? null,
   ];
 }
 
@@ -650,6 +654,7 @@ function mapPhoto(row: SqlRow): Photo {
     dateTaken: numberValue(row['date_taken']),
     dateModified: numberValue(row['date_modified']),
     relativePath: optionalString(row['relative_path']),
+    durationMs: optionalNumber(row['duration_ms']),
     reviewStatus: String(row['review_status']) as ReviewStatus,
     uploadStatus: String(row['upload_status']) as UploadStatus,
     uploadProgress: numberValue(row['upload_progress']),
@@ -724,6 +729,10 @@ function mapReviewAction(row: SqlRow): ReviewAction {
 
 function optionalString(value: unknown): string | undefined {
   return value == null || value === '' ? undefined : String(value);
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  return value == null || value === '' ? undefined : numberValue(value);
 }
 
 function optionalFlag(value: unknown): boolean | null {

@@ -1,5 +1,5 @@
-export const APP_VERSION = '0.1.0';
-export const DATABASE_VERSION = 6;
+export const APP_VERSION = '0.2.0';
+export const DATABASE_VERSION = 7;
 export const DB_NAME = 'photoflow';
 export const GALLERY_PAGE_SIZE = 20;
 export const SCAN_PAGE_SIZE = 100;

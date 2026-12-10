@@ -1,4 +1,4 @@
-import { isPhotoEntry, parseListing, sha256Checksum } from './remote-listing';
+import { isPhotoEntry, mediaMimeType, parseListing, RemoteEntry, sha256Checksum } from './remote-listing';
 import { monthFolderIndex, previewUrl, webFileUrl } from './remote-path';
 
 const LISTING = `<?xml version="1.0"?>
@@ -79,6 +79,25 @@ describe('parseListing', () => {
   it('keeps photos only', () => {
     const photos = parseListing(LISTING, 'PhotoFlow/2026/October').filter(isPhotoEntry);
     expect(photos.map((entry) => entry.name)).toEqual(['Fixture 001.jpg']);
+  });
+
+  it('keeps videos by MIME type and by file name', () => {
+    const entry = (name: string, mimeType: string): RemoteEntry => ({
+      path: `PhotoFlow/2026/October/${name}`,
+      name,
+      isFolder: false,
+      sizeBytes: 10,
+      mimeType,
+      lastModified: 0,
+    });
+
+    expect(isPhotoEntry(entry('clip.bin', 'video/mp4'))).toBe(true);
+    expect(isPhotoEntry(entry('VID_001.mp4', 'application/octet-stream'))).toBe(true);
+    expect(isPhotoEntry(entry('trip.MOV', 'application/octet-stream'))).toBe(true);
+    expect(isPhotoEntry(entry('notes.txt', 'text/plain'))).toBe(false);
+    expect(mediaMimeType(entry('VID_001.mp4', 'application/octet-stream'))).toBe('video/mp4');
+    expect(mediaMimeType(entry('trip.MOV', 'application/octet-stream'))).toBe('video/quicktime');
+    expect(mediaMimeType(entry('a.jpg', 'image/jpeg'))).toBe('image/jpeg');
   });
 
   it('rejects a reply that is not XML', () => {

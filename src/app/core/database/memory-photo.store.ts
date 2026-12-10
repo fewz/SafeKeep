@@ -1,5 +1,5 @@
 import { DATABASE_VERSION } from '../constants/app.constants';
-import { Photo, PhotoCounts, PhotoQuery } from '../models/photo.model';
+import { Photo, PhotoCounts, PhotoQuery, isVideo } from '../models/photo.model';
 import {
   CloudCounts,
   CloudFilter,
@@ -122,11 +122,14 @@ export class MemoryPhotoStore implements PhotoStore {
     }
   }
 
-  async markMissingExcept(mediaStoreIds: readonly string[]): Promise<void> {
+  async markMissingExcept(mediaStoreIds: readonly string[], options?: { includeVideos?: boolean }): Promise<void> {
     this.assertReady();
     const present = new Set(mediaStoreIds);
     const now = Date.now();
     for (const photo of this.photos.values()) {
+      if (options?.includeVideos === false && isVideo(photo)) {
+        continue;
+      }
       const missing = !present.has(photo.mediaStoreId);
       if (photo.mediaMissing !== missing) {
         photo.mediaMissing = missing;

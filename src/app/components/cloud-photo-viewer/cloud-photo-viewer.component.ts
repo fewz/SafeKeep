@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 
 import { toUserMessage } from '../../core/errors/app-error';
 import { CloudPhoto } from '../../core/models/cloud-photo.model';
+import { isVideo } from '../../core/models/photo.model';
 import { CloudLibraryService } from '../../core/services/cloud-library.service';
 import { CloudPreviewService } from '../../core/services/cloud-preview.service';
 import { NetworkMonitor } from '../../core/services/network-monitor';
@@ -14,7 +15,13 @@ import { PhotoViewerComponent } from '../photo-viewer/photo-viewer.component';
 @Component({
   selector: 'app-cloud-photo-viewer',
   template: `
-    <app-photo-viewer [src]="src()" [loadFailed]="failed()" [fileName]="photo().fileName" (closed)="closed.emit()">
+    <app-photo-viewer
+      [src]="src()"
+      [loadFailed]="failed()"
+      [cloudVideo]="video()"
+      [fileName]="photo().fileName"
+      (closed)="closed.emit()"
+    >
       <section class="pf-cloud-info" aria-labelledby="cloud-info-title">
         <div class="pf-cloud-info__head">
           <span class="pf-icon-tile" [class.pf-icon-tile--dark]="!onPhone()">
@@ -50,7 +57,7 @@ import { PhotoViewerComponent } from '../photo-viewer/photo-viewer.component';
         </div>
         @if (!onPhone()) {
           <p class="pf-caption pf-cloud-info__hint">
-            {{ online() ? 'Saving downloads the original into Pictures/PhotoFlow.' : 'Connect to the internet to save or open this photo.' }}
+            {{ hint() }}
           </p>
         }
       </section>
@@ -72,6 +79,17 @@ export class CloudPhotoViewerComponent {
   readonly message = signal<{ text: string; error: boolean } | null>(null);
   readonly online = inject(NetworkMonitor).online;
 
+  readonly video = computed(() => isVideo(this.photo()));
+  readonly hint = computed(() => {
+    if (this.video()) {
+      return this.online()
+        ? 'Saving downloads the video into Movies/PhotoFlow. Open it in Nextcloud to play it.'
+        : 'Connect to the internet to save or open this video.';
+    }
+    return this.online()
+      ? 'Saving downloads the original into Pictures/PhotoFlow.'
+      : 'Connect to the internet to save or open this photo.';
+  });
   readonly onPhone = computed(() => this.photo().onPhone || this.savedHere());
   readonly folder = computed(() => this.photo().folder);
   readonly size = computed(() => formatBytes(this.photo().sizeBytes));
@@ -95,6 +113,10 @@ export class CloudPhotoViewerComponent {
     });
   }
 
+  private noun(): string {
+    return this.video() ? 'video' : 'photo';
+  }
+
   async openInNextcloud(): Promise<void> {
     try {
       window.open(await this.library.webUrl(this.photo()), '_blank', 'noopener');
@@ -113,13 +135,16 @@ export class CloudPhotoViewerComponent {
       const onDevice = await this.library.saveToPhone(this.photo());
       if (onDevice) {
         this.savedHere.set(true);
-        this.message.set({ text: 'Saved to Pictures/PhotoFlow on this phone.', error: false });
+        this.message.set({
+          text: `Saved to ${this.video() ? 'Movies' : 'Pictures'}/PhotoFlow on this phone.`,
+          error: false,
+        });
         this.saved.emit();
       } else {
-        this.message.set({ text: 'The photo was downloaded by the browser.', error: false });
+        this.message.set({ text: `The ${this.noun()} was downloaded by the browser.`, error: false });
       }
     } catch (error) {
-      this.message.set({ text: toUserMessage(error, 'The photo could not be saved. Try again.'), error: true });
+      this.message.set({ text: toUserMessage(error, this.video() ? 'The video could not be saved. Try again.' : 'The photo could not be saved. Try again.'), error: true });
     } finally {
       this.saving.set(false);
     }

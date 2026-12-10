@@ -104,7 +104,7 @@
             [value]="remoteFolder()"
             (input)="edit('remoteFolder', $event)"
           />
-          <p id="nc-folder-hint" class="pf-field__hint">Photos are saved as {{ remotePreview() }}</p>
+          <p id="nc-folder-hint" class="pf-field__hint">Photos and videos are saved as {{ remotePreview() }}</p>
         </div>
 
         <div class="pf-grid-2">
@@ -131,7 +131,7 @@
             <span id="bbd-label" class="pf-title">Backup before delete</span>
             @if (backupBeforeDelete()) {
               <p id="bbd-hint" class="pf-body-muted">
-                Marked photos are uploaded first. If Nextcloud can’t be reached, they stay on this device.
+                Marked photos and videos are uploaded first. If Nextcloud can’t be reached, they stay on this device.
               </p>
             } @else {
               <p id="bbd-hint" class="pf-body-muted bbd-off">Local delete will not keep a backup.</p>
@@ -167,13 +167,13 @@
     </section>
 
     <section class="pf-section" aria-labelledby="access-title">
-      <h2 id="access-title" class="pf-section__title">{{ web ? 'Photo folder' : 'Photo access' }}</h2>
+      <h2 id="access-title" class="pf-section__title">{{ web ? 'Photo folder' : 'Photo and video access' }}</h2>
       <div class="pf-card">
         <div class="pf-card__head">
           <span class="pf-icon-tile"><app-icon name="image" /></span>
           <span class="pf-title access-label">{{ accessLabel() }}</span>
-          <span class="pf-pill" [class.pf-pill--ok]="access() === 'granted'" [class.pf-pill--warn]="access() === 'denied'">
-            <span class="pf-dot" [class.pf-dot--idle]="access() === 'limited'" [class.pf-dot--delete]="access() === 'denied'"></span>
+          <span class="pf-pill" [class.pf-pill--ok]="access() === 'granted' && !photosOnly()" [class.pf-pill--warn]="access() === 'denied'">
+            <span class="pf-dot" [class.pf-dot--idle]="access() === 'limited' || photosOnly()" [class.pf-dot--delete]="access() === 'denied'"></span>
             {{ accessPill() }}
           </span>
         </div>
@@ -185,11 +185,16 @@
           <button type="button" class="pf-button pf-button--secondary" (click)="allowAccess()">Choose photo folder</button>
         } @else {
           <p class="pf-body-muted">
-            PhotoFlow reads photos through Android MediaStore. It only asks when you scan, and never opens the original file
-            until upload.
+            PhotoFlow reads photos and videos through Android MediaStore. It only asks when you scan, and opens an original
+            file only to upload it or to play a video you tap.
           </p>
+          @if (photosOnly()) {
+            <p class="video-off">Video access is off, so videos are not scanned.</p>
+          }
           @if (access() !== 'granted') {
             <button type="button" class="pf-button pf-button--primary" (click)="allowAccess()">Allow photo access</button>
+          } @else if (photosOnly()) {
+            <button type="button" class="pf-button pf-button--primary" (click)="allowVideoAccess()">Allow video access</button>
           }
           <button type="button" class="pf-button pf-button--secondary" (click)="openSystemSettings()">Open system settings</button>
         }
@@ -205,8 +210,8 @@
         <button type="button" class="pf-list-row" [disabled]="libraryBusy()" (click)="rescan()">
           <app-icon name="refresh" />
           <span class="pf-list-row__text">
-            <span class="pf-list-row__title">Rescan photos</span>
-            <span class="pf-caption">Finds new photos, keeps earlier decisions</span>
+            <span class="pf-list-row__title">Rescan media</span>
+            <span class="pf-caption">Finds new photos and videos, keeps earlier decisions</span>
           </span>
           <app-icon class="pf-list-row__chevron" name="chevron-right" [size]="18" [stroke]="2" />
         </button>
@@ -231,7 +236,7 @@
       <div class="pf-card pf-card--compact">
         <div class="pf-meta-row"><span>App version</span><strong>{{ appVersion }}</strong></div>
         <div class="pf-meta-row"><span>Database version</span><strong>{{ databaseVersion() }}</strong></div>
-        <p class="pf-caption">Reviewing works offline. Kept photos upload when the server can be reached.</p>
+        <p class="pf-caption">Reviewing works offline. Kept photos and videos upload when the server can be reached.</p>
       </div>
     </section>
   </div>

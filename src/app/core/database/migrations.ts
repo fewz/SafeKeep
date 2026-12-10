@@ -130,4 +130,9 @@ export const MIGRATIONS: Migration[] = [
       `UPDATE cloud_folders SET etag = NULL`,
     ],
   },
+  {
+    version: 7,
+    // Length of a video in milliseconds. Photos and videos scanned before this stay NULL.
+    statements: [`ALTER TABLE photos ADD COLUMN duration_ms INTEGER`],
+  },
 ];

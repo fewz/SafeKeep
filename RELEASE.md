@@ -25,17 +25,44 @@ Release notes, newest first, plus the list of what the app can do. Add a section
 | Deletion | Backup before delete (on by default): a photo without a verified backup is uploaded first and kept if that fails | 0.1.0 |
 | Security | Nextcloud app password stored in Android encrypted storage, never logged; warning for plain `http://` | 0.1.0 |
 | Settings | Server setup with connection test, remote folder, uploads at a time, clear thumbnail cache | 0.1.0 |
+| Nextcloud | Gallery switch between This phone and Nextcloud: backup folders listed over WebDAV, cached for offline use, server previews only; Open in Nextcloud and Save to phone | 0.2.0 |
+| Videos | Scan finds videos next to photos (asks for video access; photos keep working without it) | 0.2.0 |
+| Videos | Review, Gallery and Review deletions show a ▶ badge with the length; swipe, Undo, backup and deletion work as for photos | 0.2.0 |
+| Videos | Viewer plays a video only after you tap Play, with the phone's own controls; Open in video player hands it to another app | 0.2.0 |
+| Videos | Kept videos back up to Nextcloud; Nextcloud videos save into `Movies/PhotoFlow` | 0.2.0 |
+| Settings | "Photos only" access state with Allow video access; Rescan media | 0.2.0 |
 
-## Unreleased
+## 0.2.0 (2026-12-10)
+
+### New
+
+- Videos. The scan finds the phone's videos as well as photos, newest first in one stack. Video cards and tiles show a ▶ badge with the length. Swipe right keeps and backs up a video, swipe left marks it for deletion, exactly as for photos.
+- Video viewer: the still frame and a Play button. The video file is only read after you tap Play, then the phone's own controls take over (sound, seek, full screen). An "Open in video player" button is always in the top bar, in case a format or seeking does not work in the app.
+- Settings shows "Photos only" when video access is off, with an "Allow video access" button. The scan popup splits new items ("2 photos and 1 video new").
+- Nextcloud side of the Gallery lists backed-up photos and videos, matches them with the phone by SHA-256 checksum (or path, or name plus size), and can save a file back to the phone.
 
 ### Changed
 
+- "Rescan photos" is now "Rescan media". Totals that mix photos and videos say "items".
+- Upload and save errors say "file" instead of "photo".
+- Uploads wait up to 15 minutes for the server's answer, so large videos are not cut off while Nextcloud finishes the file.
+- Android 7–9 order the library by date modified, because videos there often have no date taken.
 - New uploads go to month-name folders, `PhotoFlow/2026/March/` instead of `PhotoFlow/2026/03/`. Photos already on the server stay where they are.
 
 ### Fixed
 
 - Uploads stopped running: the background upload worker opened the library database with Android's own SQLite while the app used SQLCipher, and closing the worker's connection deleted the app's write-ahead log. Both now use SQLCipher, so the worker sees new jobs and the app's changes stay on disk.
 - Uploads that failed while the server or app password was missing are retried when the Nextcloud settings are saved again.
+- On Android 14+, a phone with full photo access never asked for video access, so no videos were found. The scan now asks for it.
+
+### Known issues
+
+- Very large videos (several GB) are sent in one request. A proxy in front of Nextcloud with a body-size limit (for example Cloudflare's 100 MB) rejects them; they show under Needs attention with Retry.
+- In the browser dev mode, videos show no length (the ▶ mark only).
+
+### Install note
+
+Same release key as 0.1.0, so 0.2.0 installs over it and keeps your decisions. A debug build cannot be updated to it: uninstall the debug build first, which removes its local review decisions.
 
 ## 0.1.0 (2026-10-21)
 

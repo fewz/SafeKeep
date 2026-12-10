@@ -4,5 +4,5 @@
     <string name="title_activity_main">PhotoFlow</string>
     <string name="package_name">app.photoflow</string>
     <string name="custom_url_scheme">app.photoflow</string>
-    <string name="backup_notification">Backing up photos</string>
+    <string name="backup_notification">Backing up to Nextcloud</string>
 </resources>

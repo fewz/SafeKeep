@@ -16,6 +16,8 @@ export interface Photo {
   dateTaken: number;
   dateModified: number;
   relativePath?: string;
+  /** Length of a video in milliseconds; unknown for photos and for videos scanned without one. */
+  durationMs?: number;
   reviewStatus: ReviewStatus;
   uploadStatus: UploadStatus;
   uploadProgress: number;
@@ -44,6 +46,7 @@ export interface ScannedPhoto {
   dateTaken: number;
   dateModified: number;
   relativePath?: string;
+  durationMs?: number;
 }
 
 export interface PhotoCounts {
@@ -68,4 +71,9 @@ export interface PhotoQuery {
   includeMissing?: boolean;
   limit: number;
   offset: number;
+}
+
+/** A video is a photo row whose MIME type starts with `video/`. */
+export function isVideo(photo: Pick<Photo, 'mimeType'>): boolean {
+  return photo.mimeType.toLowerCase().startsWith('video/');
 }

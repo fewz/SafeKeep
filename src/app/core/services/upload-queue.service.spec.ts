@@ -171,6 +171,7 @@ describe('UploadQueueService', () => {
 
     expect(plan).toEqual({
       toUpload: [pending.id, kept.id],
+      videosToUpload: 0,
       markKeep: 1,
       alreadyBackedUp: 1,
       markedForDeletion: 1,

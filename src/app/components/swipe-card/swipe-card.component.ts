@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
-import { Photo } from '../../core/models/photo.model';
+import { Photo, isVideo } from '../../core/models/photo.model';
 import { formatBytes } from '../../core/utils/bytes';
+import { durationLabel, formatDuration } from '../../core/utils/duration';
 import { IconComponent } from '../icon/icon.component';
 
 const DECIDE_AT = 96;
@@ -20,7 +21,7 @@ const TAP_SLOP = 8;
       <div class="pf-swipe__back" aria-hidden="true"></div>
       <article
         class="pf-swipe__card"
-        aria-label="Current photo"
+        [attr.aria-label]="cardLabel()"
         [class.settling]="settling()"
         [class.leaning-delete]="lean() === 'delete'"
         [class.leaning-keep]="lean() === 'keep'"
@@ -35,7 +36,12 @@ const TAP_SLOP = 8;
             <img [src]="previewUrl()" [alt]="'Preview of ' + photo().fileName" draggable="false" />
           } @else {
             <span class="pf-swipe__fallback" role="img" [attr.aria-label]="'Preview of ' + photo().fileName">
-              <app-icon name="image" [size]="36" />
+              <app-icon [name]="video() ? 'video' : 'image'" [size]="36" />
+            </span>
+          }
+          @if (video()) {
+            <span class="pf-video-badge pf-video-badge--large" aria-hidden="true">
+              <app-icon name="play" [size]="14" [stroke]="2.6" />{{ length() }}
             </span>
           }
           @if (lean() === 'delete') {
@@ -52,7 +58,7 @@ const TAP_SLOP = 8;
           @if (photo().duplicateGroup) {
             <span class="pf-pill"><app-icon name="copy" [size]="13" [stroke]="2.2" />Has a copy</span>
           }
-          <button type="button" class="pf-swipe__expand" aria-label="View photo full screen" (click)="opened.emit()">
+          <button type="button" class="pf-swipe__expand" [attr.aria-label]="video() ? 'Play video full screen' : 'View photo full screen'" (click)="opened.emit()">
             <app-icon name="expand" [size]="20" [stroke]="2" />
           </button>
         </div>
@@ -68,6 +74,20 @@ export class SwipeCardComponent {
   readonly decision = output<'keep' | 'delete'>();
   /** A tap on the photo (no drag) asks for the full-screen preview. */
   readonly opened = output<void>();
+
+  readonly video = computed(() => isVideo(this.photo()));
+  /** `0:42`, or nothing when the length is unknown. */
+  readonly length = computed(() => {
+    const ms = this.photo().durationMs;
+    return ms ? formatDuration(ms) : '';
+  });
+  readonly cardLabel = computed(() => {
+    const photo = this.photo();
+    if (!isVideo(photo)) {
+      return 'Current photo';
+    }
+    return photo.durationMs ? `Current video, ${durationLabel(photo.durationMs)}` : 'Current video';
+  });
 
   readonly offset = signal(0);
   readonly settling = signal(false);
@@ -92,7 +112,7 @@ export class SwipeCardComponent {
       );
     }
     parts.push(formatBytes(photo.sizeBytes));
-    if (photo.width > 0 && photo.height > 0) {
+    if (!isVideo(photo) && photo.width > 0 && photo.height > 0) {
       parts.push(`${photo.width} × ${photo.height}`);
     }
     return parts.join(' · ');

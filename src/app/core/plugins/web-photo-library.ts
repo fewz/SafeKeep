@@ -8,6 +8,7 @@ const DB_NAME = 'photoflow-web';
 const STORE = 'handles';
 const HANDLE_KEY = 'library';
 const IMAGE_EXT = /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)$/i;
+const VIDEO_EXT = /\.(3gp|avi|m4v|mkv|mov|mp4|mpe?g|webm)$/i;
 
 interface WebPhotoRecord {
   mediaStoreId: string;
@@ -91,7 +92,7 @@ export async function deleteWebPhoto(mediaStoreId: string, uri: string): Promise
   await ensureLoaded();
   const record = photos.get(mediaStoreId) ?? photos.get(idFromUri(uri));
   if (!record) {
-    return { mediaStoreId, success: false, error: 'That photo is no longer in the chosen folder.' };
+    return { mediaStoreId, success: false, error: 'That file is no longer in the chosen folder.' };
   }
   if (!record.parent || !record.fileName) {
     return {
@@ -105,14 +106,14 @@ export async function deleteWebPhoto(mediaStoreId: string, uri: string): Promise
     photos.delete(record.mediaStoreId);
     return { mediaStoreId, success: true };
   } catch {
-    return { mediaStoreId, success: false, error: 'The photo could not be deleted.' };
+    return { mediaStoreId, success: false, error: 'The file could not be deleted.' };
   }
 }
 
 export function useWebPhotoFiles(files: readonly File[]): void {
   photos.clear();
   for (const file of files) {
-    if (!isImageFile(file)) {
+    if (!isMediaFile(file)) {
       continue;
     }
     const record = recordFromFile(file);
@@ -204,7 +205,7 @@ async function walk(dir: FileSystemDirectoryHandle, prefix: string, into: Map<st
     }
     const handle = entry as FileSystemFileHandle;
     const file = await handle.getFile();
-    if (!isImageFile(file)) {
+    if (!isMediaFile(file)) {
       continue;
     }
     const record = recordFromFile(file, path, dir, name);
@@ -272,8 +273,13 @@ function relativePathOf(file: File): string {
   return relative || file.name;
 }
 
-function isImageFile(file: File): boolean {
-  return file.type.startsWith('image/') || IMAGE_EXT.test(file.name);
+function isMediaFile(file: File): boolean {
+  return (
+    file.type.startsWith('image/') ||
+    file.type.startsWith('video/') ||
+    IMAGE_EXT.test(file.name) ||
+    VIDEO_EXT.test(file.name)
+  );
 }
 
 function mimeFor(file: File): string {
@@ -302,6 +308,22 @@ function mimeFor(file: File): string {
     case 'tif':
     case 'tiff':
       return 'image/tiff';
+    case 'mp4':
+    case 'm4v':
+      return 'video/mp4';
+    case 'mov':
+      return 'video/quicktime';
+    case 'webm':
+      return 'video/webm';
+    case 'mkv':
+      return 'video/x-matroska';
+    case 'avi':
+      return 'video/x-msvideo';
+    case '3gp':
+      return 'video/3gpp';
+    case 'mpg':
+    case 'mpeg':
+      return 'video/mpeg';
     default:
       return 'application/octet-stream';
   }
@@ -333,7 +355,7 @@ function pickWithInput(): Promise<File[]> {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = 'image/*';
+    input.accept = 'image/*,video/*';
     input.setAttribute('webkitdirectory', '');
     const finish = (files: File[]) => {
       input.remove();

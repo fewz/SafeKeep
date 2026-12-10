@@ -17,6 +17,7 @@ import java.security.MessageDigest
 object CloudDownloads {
     private const val PREVIEW_DIRECTORY = "cloud-previews"
     private const val SAVE_FOLDER = "Pictures/PhotoFlow"
+    private const val VIDEO_SAVE_FOLDER = "Movies/PhotoFlow"
 
     class DownloadException(message: String) : IOException(message)
 
@@ -53,8 +54,8 @@ object CloudDownloads {
     }
 
     /**
-     * Streams the original into a new MediaStore image in Pictures/PhotoFlow and returns its row in
-     * the same shape the scanner reports. The row stays pending (hidden) until the download is
+     * Streams the original into a new MediaStore image in Pictures/PhotoFlow (a video goes into
+     * Movies/PhotoFlow) and returns its row in the same shape the scanner reports. The row stays pending (hidden) until the download is
      * complete and is removed again when it fails.
      */
     fun saveToDevice(
@@ -66,50 +67,56 @@ object CloudDownloads {
         mimeType: String,
     ): JSObject {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            throw DownloadException("Saving photos from Nextcloud needs Android 10 or newer.")
+            throw DownloadException("Saving from Nextcloud needs Android 10 or newer.")
         }
         val resolver = context.contentResolver
-        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-            put(MediaStore.Images.Media.MIME_TYPE, mimeType.ifBlank { "image/jpeg" })
-            put(MediaStore.Images.Media.RELATIVE_PATH, SAVE_FOLDER)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
+        val video = mimeType.startsWith("video/", ignoreCase = true)
+        val collection = if (video) {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
-        val target = resolver.insert(collection, values) ?: throw DownloadException("The photo could not be saved.")
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType.ifBlank { "image/jpeg" })
+            put(MediaStore.MediaColumns.RELATIVE_PATH, if (video) VIDEO_SAVE_FOLDER else SAVE_FOLDER)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val target = resolver.insert(collection, values) ?: throw DownloadException("The file could not be saved.")
         try {
             val result = WebDavClient.download(url, username, password, 600) {
-                resolver.openOutputStream(target) ?: throw IOException("The photo could not be saved.")
+                resolver.openOutputStream(target) ?: throw IOException("The file could not be saved.")
             }
             if (result.status !in 200..299) {
                 throw DownloadException(
                     when (result.status) {
                         0 -> "The Nextcloud server could not be reached."
                         401, 403 -> "Nextcloud authentication failed. Check your username and App Password."
-                        404 -> "This photo is no longer in Nextcloud."
-                        else -> "The photo could not be downloaded from Nextcloud."
+                        404 -> "This file is no longer in Nextcloud."
+                        else -> "The file could not be downloaded from Nextcloud."
                     },
                 )
             }
-            resolver.update(target, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-            return describe(context, target) ?: throw DownloadException("The photo could not be saved.")
+            resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            return describe(context, target, video) ?: throw DownloadException("The file could not be saved.")
         } catch (error: Exception) {
             resolver.delete(target, null, null)
-            throw if (error is DownloadException) error else DownloadException("The photo could not be saved.")
+            throw if (error is DownloadException) error else DownloadException("The file could not be saved.")
         }
     }
 
-    private fun describe(context: Context, uri: Uri): JSObject? {
+    private fun describe(context: Context, uri: Uri, video: Boolean): JSObject? {
         val projection = arrayOf(
-            MediaStore.Images.Media._ID,
-            MediaStore.Images.Media.DISPLAY_NAME,
-            MediaStore.Images.Media.MIME_TYPE,
-            MediaStore.Images.Media.SIZE,
-            MediaStore.Images.Media.WIDTH,
-            MediaStore.Images.Media.HEIGHT,
-            MediaStore.Images.Media.DATE_TAKEN,
-            MediaStore.Images.Media.DATE_MODIFIED,
-            MediaStore.Images.Media.RELATIVE_PATH,
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.MIME_TYPE,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.WIDTH,
+            MediaStore.MediaColumns.HEIGHT,
+            MediaStore.MediaColumns.DATE_TAKEN,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.RELATIVE_PATH,
+            if (video) MediaStore.Video.Media.DURATION else MediaStore.MediaColumns._ID,
         )
         context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
             if (!cursor.moveToFirst()) {
@@ -118,10 +125,11 @@ object CloudDownloads {
             val id = cursor.getLong(0)
             val modifiedMillis = cursor.getLong(7) * 1000L
             val taken = if (cursor.isNull(6)) 0L else cursor.getLong(6)
+            val base = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             val item = JSObject()
             item.put("mediaStoreId", id.toString())
-            item.put("uri", ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id).toString())
-            item.put("fileName", cursor.getString(1) ?: "photo.jpg")
+            item.put("uri", ContentUris.withAppendedId(base, id).toString())
+            item.put("fileName", cursor.getString(1) ?: if (video) "video.mp4" else "photo.jpg")
             item.put("mimeType", cursor.getString(2) ?: "application/octet-stream")
             item.put("sizeBytes", if (cursor.isNull(3)) 0 else cursor.getLong(3))
             item.put("width", if (cursor.isNull(4)) 0 else cursor.getInt(4))
@@ -130,6 +138,9 @@ object CloudDownloads {
             item.put("dateModified", modifiedMillis)
             if (!cursor.isNull(8)) {
                 item.put("relativePath", cursor.getString(8))
+            }
+            if (video && !cursor.isNull(9)) {
+                item.put("durationMs", cursor.getLong(9))
             }
             return item
         }

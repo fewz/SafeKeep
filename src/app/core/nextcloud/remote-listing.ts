@@ -52,14 +52,42 @@ export function parseListing(xml: string, folderPath: string): RemoteEntry[] {
   return entries;
 }
 
+const IMAGE_NAME = /\.(jpe?g|png|gif|webp|heic|heif|dng|avif)$/i;
+const VIDEO_NAME = /\.(mp4|m4v|mov|3gp|mkv|webm|avi|mpe?g)$/i;
+
+const VIDEO_MIME_BY_EXTENSION: Record<string, string> = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  '3gp': 'video/3gpp',
+  mkv: 'video/x-matroska',
+  webm: 'video/webm',
+  avi: 'video/x-msvideo',
+  mpg: 'video/mpeg',
+  mpeg: 'video/mpeg',
+};
+
+/** A photo or a video file; folders and other files are not backups. */
 export function isPhotoEntry(entry: RemoteEntry): boolean {
   if (entry.isFolder) {
     return false;
   }
-  if (entry.mimeType.startsWith('image/')) {
+  if (entry.mimeType.startsWith('image/') || entry.mimeType.startsWith('video/')) {
     return true;
   }
-  return /\.(jpe?g|png|gif|webp|heic|heif|dng|avif)$/i.test(entry.name);
+  return IMAGE_NAME.test(entry.name) || VIDEO_NAME.test(entry.name);
+}
+
+/**
+ * The MIME type to remember for a listed file. Servers often answer `application/octet-stream`
+ * for videos, so a known video extension wins over a type that is not image or video.
+ */
+export function mediaMimeType(entry: Pick<RemoteEntry, 'name' | 'mimeType'>): string {
+  if (entry.mimeType.startsWith('image/') || entry.mimeType.startsWith('video/')) {
+    return entry.mimeType;
+  }
+  const extension = entry.name.split('.').pop()?.toLowerCase() ?? '';
+  return VIDEO_NAME.test(entry.name) ? (VIDEO_MIME_BY_EXTENSION[extension] ?? 'video/mp4') : entry.mimeType;
 }
 
 /** `/nextcloud/remote.php/dav/files/alice/PhotoFlow/2026/` → `PhotoFlow/2026`. */

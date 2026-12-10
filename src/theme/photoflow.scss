@@ -975,6 +975,56 @@ ion-tab-button.pf-tab {
   color: var(--pf-ink-muted);
 }
 
+// Video badge: play mark + length. Top right on tiles, bottom left on the review card.
+// Same chip as .mark-tile__size: ink at 72%, radius 999, 11 / 600.
+.pf-video-badge {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  background: rgba(21, 23, 28, 0.72);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+// Play mark only: no known length, Nextcloud tiles, and gallery select mode.
+// 22px circle, the same size as .pf-cloud-badge, so the two line up.
+.pf-video-badge--icon {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+// Left of the round cloud badge on Nextcloud tiles: 6px inset + 22px badge + 4px gap.
+.pf-video-badge--beside-cloud {
+  right: 32px;
+}
+
+// Review card, marked-photo detail and the cloud viewer stage.
+.pf-video-badge--large {
+  top: auto;
+  right: auto;
+  left: 16px;
+  bottom: 16px;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  font-size: 13px;
+}
+
 // Review: swipe card, stamps and decision buttons
 
 .pf-swipe {
@@ -1129,6 +1179,76 @@ ion-tab-button.pf-tab {
   }
 }
 
+// Video in the full-screen viewer (native controls).
+.pf-viewer__video {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #0b0c0f;
+}
+
+// Big Play button over the poster. The original is only opened after this tap.
+.pf-viewer__play {
+  appearance: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(21, 23, 28, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+}
+
+// "Can't play" / "file missing" / "no preview" message in place of the video.
+.pf-viewer__notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 300px;
+  margin: auto;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--pf-ink-on-dark-soft);
+
+  p {
+    margin: 0;
+  }
+}
+
+// The one sentence of an error notice (Can't play, File missing). "No preview" stays soft 14px.
+.pf-viewer__notice-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.pf-viewer__notice-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
 .pf-viewer__empty {
   margin: auto;
   color: var(--pf-ink-on-dark);
@@ -1148,7 +1268,12 @@ ion-tab-button.pf-tab {
   color: var(--pf-ink-on-dark-soft);
 }
 
-.pf-viewer__close {
+.pf-viewer__name--wide-actions {
+  right: 128px;
+}
+
+.pf-viewer__close,
+.pf-viewer__open {
   appearance: none;
   position: absolute;
   top: calc(var(--ion-safe-area-top, 0px) + 12px);
@@ -1167,6 +1292,10 @@ ion-tab-button.pf-tab {
     outline: 2px solid #ffffff;
     outline-offset: 2px;
   }
+}
+
+.pf-viewer__open {
+  right: 64px;
 }
 
 @keyframes pf-viewer-in {
@@ -1304,6 +1433,7 @@ ion-tab-button.pf-tab {
   bottom: 6px;
   display: flex;
   align-items: center;
+  gap: 4px;
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
@@ -1311,6 +1441,10 @@ ion-tab-button.pf-tab {
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
+}
+
+.mark-tile__size--video {
+  padding-left: 6px;
 }
 
 .mark-tile__badge,
@@ -1822,4 +1956,17 @@ ion-tab-button.pf-tab {
 .pf-cloud-info__hint {
   margin: 0;
   text-align: center;
+}
+
+// Read by screen readers only (live regions such as "Loading video…").
+.pf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

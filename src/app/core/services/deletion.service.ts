@@ -1,9 +1,10 @@
 import { SETTING_BACKUP_BEFORE_DELETE } from '../constants/app.constants';
 import { DatabaseError } from '../errors/app-error';
-import { hasVerifiedBackup, Photo } from '../models/photo.model';
+import { hasVerifiedBackup, isVideo, Photo } from '../models/photo.model';
 import { PhotoDeleter } from '../plugins/photo-deleter';
 import { PhotoRepository } from '../repositories/photo.repository';
 import { createId } from '../utils/id';
+import { mediaCountOf } from '../utils/media-count';
 import { Logger } from './logger.service';
 import { NetworkStatus } from './network-monitor';
 import { UploadQueueService } from './upload-queue.service';
@@ -48,7 +49,7 @@ export class DeletionService {
   async undoMark(photoId: string): Promise<Photo> {
     const photo = await this.photos.getById(photoId);
     if (!photo || photo.mediaMissing || photo.reviewStatus !== 'delete') {
-      throw new DatabaseError('That photo is no longer marked for deletion.');
+      throw new DatabaseError('That is no longer marked for deletion.');
     }
     const now = Date.now();
     const verified = hasVerifiedBackup(photo);
@@ -94,6 +95,7 @@ export class DeletionService {
   async deleteMarked(photoIds: readonly string[]): Promise<DeletionReport> {
     const requireBackup = await this.backupBeforeDelete();
     const ready: Photo[] = [];
+    const held: Photo[] = [];
     let blocked = 0;
 
     for (const photoId of photoIds) {
@@ -106,22 +108,25 @@ export class DeletionService {
         ready.push(prepared.photo);
       } else {
         blocked += 1;
+        held.push(photo);
       }
     }
 
-    let deleted = 0;
-    let failed = 0;
+    let removed: Photo[] = [];
+    let failedRows: Photo[] = [];
     if (ready.length > 0) {
       const outcome = await this.removeFromDevice(ready);
-      deleted = outcome.deleted;
-      failed = outcome.failed;
+      removed = outcome.deleted;
+      failedRows = outcome.failed;
     }
+    const deleted = removed.length;
+    const failed = failedRows.length;
 
     const report = {
       deleted,
       blocked,
       failed,
-      message: summary(deleted, blocked + failed),
+      message: summary(removed, [...held, ...failedRows]),
     };
     this.logger.info('Deletion', 'Deletion finished', {
       deleted: report.deleted,
@@ -139,22 +144,22 @@ export class DeletionService {
       return { ok: true, photo };
     }
     if (!this.network.isOnline()) {
-      await this.keep(photo, 'Server unreachable. This photo was not deleted.');
+      await this.keep(photo, `Server unreachable. This ${noun(photo)} was not deleted.`);
       return { ok: false };
     }
     if (await this.queue.isPaused()) {
-      await this.keep(photo, 'Uploads are paused. This photo was not deleted.');
+      await this.keep(photo, `Uploads are paused. This ${noun(photo)} was not deleted.`);
       return { ok: false };
     }
     const backedUp = await this.queue.uploadBackup(photo);
     if (hasVerifiedBackup(backedUp)) {
       return { ok: true, photo: backedUp };
     }
-    await this.keep(backedUp, backedUp.uploadError ?? 'The backup failed. This photo was not deleted.');
+    await this.keep(backedUp, backedUp.uploadError ?? `The backup failed. This ${noun(backedUp)} was not deleted.`);
     return { ok: false };
   }
 
-  private async removeFromDevice(photos: Photo[]): Promise<{ deleted: number; failed: number }> {
+  private async removeFromDevice(photos: Photo[]): Promise<{ deleted: Photo[]; failed: Photo[] }> {
     let results;
     try {
       results = await this.deleter.deletePhotos(
@@ -166,14 +171,14 @@ export class DeletionService {
         message: error instanceof Error ? error.message : 'unknown',
       });
       for (const photo of photos) {
-        await this.keep(photo, 'The photo could not be deleted. Try again.');
+        await this.keep(photo, `The ${noun(photo)} could not be deleted. Try again.`);
       }
-      return { deleted: 0, failed: photos.length };
+      return { deleted: [], failed: photos };
     }
 
     const byId = new Map(results.map((result) => [result.mediaStoreId, result]));
-    let deleted = 0;
-    let failed = 0;
+    const deleted: Photo[] = [];
+    const failed: Photo[] = [];
     const now = Date.now();
     for (const photo of photos) {
       const result = byId.get(photo.mediaStoreId);
@@ -184,11 +189,11 @@ export class DeletionService {
           deleteError: undefined,
           updatedAt: now,
         });
-        deleted += 1;
+        deleted.push(photo);
         continue;
       }
-      await this.keep(photo, result?.error || 'The photo could not be deleted. Try again.');
-      failed += 1;
+      await this.keep(photo, result?.error || `The ${noun(photo)} could not be deleted. Try again.`);
+      failed.push(photo);
     }
     return { deleted, failed };
   }
@@ -204,17 +209,22 @@ export class DeletionService {
   }
 }
 
-function summary(deleted: number, skipped: number): string {
-  if (deleted === 0 && skipped === 0) {
-    return 'No photos were deleted.';
+function noun(photo: Photo): string {
+  return isVideo(photo) ? 'video' : 'photo';
+}
+
+function summary(removed: readonly Photo[], held: readonly Photo[]): string {
+  if (removed.length === 0 && held.length === 0) {
+    return 'Nothing was deleted.';
   }
-  if (deleted === 0) {
-    return skipped === 1 ? 'This photo was not deleted.' : `${skipped} photos were not deleted.`;
+  const heldText =
+    held.length === 1 ? `This ${noun(held[0])} was not deleted.` : `${mediaCountOf(held)} were not deleted.`;
+  if (removed.length === 0) {
+    return heldText;
   }
-  const removed = deleted === 1 ? 'Deleted 1 photo.' : `Deleted ${deleted} photos.`;
-  if (skipped === 0) {
-    return removed;
+  const removedText = `Deleted ${mediaCountOf(removed)}.`;
+  if (held.length === 0) {
+    return removedText;
   }
-  const held = skipped === 1 ? '1 photo was not deleted.' : `${skipped} photos were not deleted.`;
-  return `${removed} ${held}`;
+  return `${removedText} ${held.length === 1 ? `1 ${noun(held[0])} was not deleted.` : heldText}`;
 }

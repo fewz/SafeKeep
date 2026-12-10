@@ -69,6 +69,45 @@ describe('ReviewService', () => {
     expect(await review.canUndo()).toBe(false);
     expect(await repository.listJobs()).toHaveLength(0);
   });
+
+  describe('for a video', () => {
+    beforeEach(async () => {
+      await repository.upsertFromScan({
+        mediaStoreId: '2',
+        uri: 'content://media/external/video/media/2',
+        fileName: 'VID_001.mp4',
+        mimeType: 'video/mp4',
+        sizeBytes: 5_000_000,
+        width: 1920,
+        height: 1080,
+        dateTaken: 20,
+        dateModified: 20,
+        durationMs: 42_000,
+      });
+    });
+
+    it('swipe right keeps it and creates an upload job', async () => {
+      const video = await repository.findByMediaStoreId('2');
+      const updated = await review.decide(video!.id, 'keep');
+      const jobs = await repository.listJobs();
+
+      expect(updated).toMatchObject({ reviewStatus: 'keep', uploadStatus: 'pending' });
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]?.photoId).toBe(video!.id);
+      expect(jobs[0]?.localUri).toBe('content://media/external/video/media/2');
+    });
+
+    it('swipe left only marks it, and undo puts it back', async () => {
+      const video = await repository.findByMediaStoreId('2');
+      const marked = await review.decide(video!.id, 'delete');
+
+      expect(marked).toMatchObject({ reviewStatus: 'delete', uploadStatus: 'not_required' });
+      expect(await repository.listJobs()).toHaveLength(0);
+
+      const restored = await review.undo();
+      expect(restored).toMatchObject({ reviewStatus: 'pending', durationMs: 42_000 });
+    });
+  });
 });
 
 function memoryCredentials() {

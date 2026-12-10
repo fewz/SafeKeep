@@ -58,6 +58,9 @@ export class SettingsPage implements ViewWillEnter {
   readonly concurrency = signal(1);
 
   readonly access = signal<PhotoAccess>('denied');
+  readonly videoAccess = signal<PhotoAccess>('denied');
+  /** Photos can be read but videos cannot (Android only). */
+  readonly photosOnly = computed(() => !this.web && this.access() !== 'denied' && this.videoAccess() === 'denied');
   readonly accessFeedback = signal<Feedback | null>(null);
   readonly libraryBusy = signal(false);
   readonly libraryFeedback = signal<Feedback | null>(null);
@@ -167,8 +170,9 @@ export class SettingsPage implements ViewWillEnter {
     try {
       const status = await this.media.requestPermissions(this.web ? { pick: true } : {});
       this.access.set(status.photos);
+      this.videoAccess.set(status.videos ?? status.photos);
       if (status.photos === 'granted' && this.web) {
-        this.accessFeedback.set({ text: 'Folder ready. Rescan photos to load it.', error: false });
+        this.accessFeedback.set({ text: 'Folder ready. Rescan media to load it.', error: false });
       } else if (status.photos === 'denied') {
         this.accessFeedback.set({
           text: this.web ? 'No folder was chosen.' : 'Photo access is still off. You can allow it in system settings.',
@@ -177,6 +181,28 @@ export class SettingsPage implements ViewWillEnter {
       }
     } catch (error) {
       this.accessFeedback.set({ text: toUserMessage(error, 'Photo access could not be requested.'), error: true });
+    }
+  }
+
+  async allowVideoAccess(): Promise<void> {
+    this.accessFeedback.set(null);
+    const startedAt = Date.now();
+    try {
+      const status = await this.media.requestPermissions({});
+      this.access.set(status.photos);
+      this.videoAccess.set(status.videos ?? status.photos);
+      if ((status.videos ?? status.photos) === 'denied') {
+        this.accessFeedback.set({
+          text: 'Video access is still off. You can allow it in system settings.',
+          error: true,
+        });
+        // Android answers at once, without a dialog, after the user said no twice.
+        if (Date.now() - startedAt < 400) {
+          await this.media.openAppSettings();
+        }
+      }
+    } catch (error) {
+      this.accessFeedback.set({ text: toUserMessage(error, 'Video access could not be requested.'), error: true });
     }
   }
 
@@ -191,6 +217,7 @@ export class SettingsPage implements ViewWillEnter {
     try {
       const summary = await this.scanner.scan();
       this.access.set(summary.access);
+      this.videoAccess.set(summary.videoAccess);
       this.libraryFeedback.set({
         text: `Scan finished. Added ${summary.inserted}, updated ${summary.updated}.`,
         error: false,
@@ -227,9 +254,9 @@ export class SettingsPage implements ViewWillEnter {
     }
     switch (this.access()) {
       case 'granted':
-        return 'All photos';
+        return this.photosOnly() ? 'Photos only' : 'All photos and videos';
       case 'limited':
-        return 'Selected photos only';
+        return 'Selected items only';
       default:
         return 'Not allowed';
     }
@@ -238,7 +265,7 @@ export class SettingsPage implements ViewWillEnter {
   accessPill(): string {
     switch (this.access()) {
       case 'granted':
-        return 'Allowed';
+        return this.photosOnly() ? 'Limited' : 'Allowed';
       case 'limited':
         return 'Limited';
       default:
@@ -274,6 +301,7 @@ export class SettingsPage implements ViewWillEnter {
       ]);
     this.databaseVersion.set(databaseVersion);
     this.access.set(permissions.photos);
+    this.videoAccess.set(permissions.videos ?? permissions.photos);
     this.serverUrl.set(settings?.serverUrl ?? '');
     this.username.set(settings?.username ?? '');
     this.remoteFolder.set(settings?.baseRemotePath || DEFAULT_REMOTE_FOLDER);

@@ -46,7 +46,7 @@ class PhotoThumbnailPlugin : Plugin() {
             } catch (security: SecurityException) {
                 call.reject("Photo access is required to show this preview.")
             } catch (_: Exception) {
-                call.reject("A preview could not be created for this photo.")
+                call.reject("A preview could not be created.")
             }
         }.start()
     }
@@ -63,13 +63,24 @@ class PhotoThumbnailPlugin : Plugin() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             return context.contentResolver.loadThumbnail(uri, Size(width, height), null)
         }
+        val id = android.content.ContentUris.parseId(uri)
+        val video = context.contentResolver.getType(uri)?.startsWith("video/") == true
         @Suppress("DEPRECATION")
-        val thumbnail = MediaStore.Images.Thumbnails.getThumbnail(
-            context.contentResolver,
-            android.content.ContentUris.parseId(uri),
-            MediaStore.Images.Thumbnails.MINI_KIND,
-            null,
-        )
+        val thumbnail = if (video) {
+            MediaStore.Video.Thumbnails.getThumbnail(
+                context.contentResolver,
+                id,
+                MediaStore.Video.Thumbnails.MINI_KIND,
+                null,
+            )
+        } else {
+            MediaStore.Images.Thumbnails.getThumbnail(
+                context.contentResolver,
+                id,
+                MediaStore.Images.Thumbnails.MINI_KIND,
+                null,
+            )
+        }
         return thumbnail ?: throw IllegalStateException("Thumbnail unavailable")
     }
 

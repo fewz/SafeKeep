@@ -1,12 +1,13 @@
 # PhotoFlow
 
-PhotoFlow is an Android app for cleaning up the photo library on your phone. You go through your photos one at a time and **swipe right to keep** or **swipe left to mark for deletion**. Kept photos are backed up to **your own Nextcloud server** (a local IP or a domain you set), and marked photos are only removed after you confirm.
+PhotoFlow is an Android app for cleaning up the photo and video library on your phone. You go through your photos and videos one at a time and **swipe right to keep** or **swipe left to mark for deletion**. Kept items are backed up to **your own Nextcloud server** (a local IP or a domain you set), and marked items are only removed after you confirm.
 
 There is no PhotoFlow server or account. The app talks to the phone's photo library and, for backups, directly to your Nextcloud over WebDAV.
 
 ## What it does
 
-- **Swipe review.** One photo at a time, with Delete, Undo and Keep buttons for when you don't want to swipe. Tap a photo to see it full screen. Reviewing works offline.
+- **Swipe review.** One photo or video at a time, with Delete, Undo and Keep buttons for when you don't want to swipe. Tap a photo to see it full screen. Reviewing works offline.
+- **Videos too.** Videos sit in the same stack as photos, with a ▶ badge and their length. Tap one and press **Play** to watch it with sound and a seek bar, or open it in your phone's video player. Kept videos back up to Nextcloud like photos.
 - **Nothing is deleted by a swipe.** Swiping left only marks a photo. Deletion happens on the *Review deletions* screen, after a confirmation that says how many photos and how much space, and Android asks once more.
 - **Backup before delete** (on by default). A marked photo without a backup is uploaded to Nextcloud first; if that upload fails, the photo stays on the phone.
 - **Automatic backup of kept photos.** Uploads keep running in the background, pause when you are offline and resume when the network is back.
@@ -29,7 +30,7 @@ The app password is kept in Android's encrypted storage and is never shown again
 
 ### 2. Scan your photos
 
-On **Home**, tap **Scan photos** and allow photo access. PhotoFlow only reads photo details (name, date, size); it does not open the original files until it uploads them. If you only allow *selected photos*, PhotoFlow works with those and leaves the rest alone.
+On **Home**, tap **Scan for new photos** and allow access to photos and videos. PhotoFlow only reads details (name, date, size, video length); it opens an original file only to upload it or to play a video you tap. If you only allow *selected photos and videos*, PhotoFlow works with those and leaves the rest alone. If you allow photos but not videos, photos still work; **Settings → Allow video access** turns videos on later.
 
 ### 3. Review
 
@@ -41,6 +42,7 @@ Tap **Start reviewing** on Home.
 | Swipe left / **Delete** | Photo is *marked* for deletion. Nothing is removed yet |
 | **Undo** | Reverts your last decision |
 | Tap the photo | Full-screen preview (✕ or Back to close) |
+| Tap a video, then **Play** | Plays it; the arrow button opens it in your video player app |
 
 ### 4. Free up space
 
@@ -60,7 +62,8 @@ The **Uploads** tab shows what is uploading, what is waiting and what needs atte
 
 - **Backup before delete**: turn off only if you are fine with deleting photos that have no backup.
 - **Uploads at a time**: 1 or 2.
-- **Rescan photos** finds new photos and keeps your earlier decisions.
+- **Rescan media** finds new photos and videos and keeps your earlier decisions.
+- **Photo and video access** shows *Photos only* when videos are not allowed, with an **Allow video access** button.
 - **Clear thumbnail cache** frees the preview cache. Previews are rebuilt when needed.
 
 ## For developers
@@ -101,7 +104,7 @@ It starts the dev server on your LAN address, builds and installs a debug app th
 
 ### Running in the browser
 
-`npm start` runs the whole app in Chrome or Edge without a phone. Instead of the phone's gallery, you pick a **folder of photos** (File System Access API). Nextcloud calls go through the dev server proxy (`proxy.conf.mjs`), so a Nextcloud on your local network works without CORS changes. In the browser the app password is only kept for the session.
+`npm start` runs the whole app in Chrome or Edge without a phone. Instead of the phone's gallery, you pick a **folder of photos and videos** (File System Access API). Nextcloud calls go through the dev server proxy (`proxy.conf.mjs`), so a Nextcloud on your local network works without CORS changes. In the browser the app password is only kept for the session.
 
 ### Project layout
 
@@ -113,7 +116,7 @@ src/app/
                    (scanner, review, upload queue, deletion, Nextcloud), Capacitor plugin wrappers
 src/theme/         design tokens (variables.scss) and shared styles (photoflow.scss)
 android/app/src/main/java/app/photoflow/   Kotlin plugins and the background uploader
-docs/              Android MediaStore notes
+docs/              Android MediaStore notes, feature plans (docs/plans) and design specs (docs/design)
 ```
 
 `Plan.MD` has the product spec and phase history, and `CLAUDE.md` has the architecture notes and the rules every change must follow (for example: never delete a user photo without confirmation and never store or log the app password in plain text).

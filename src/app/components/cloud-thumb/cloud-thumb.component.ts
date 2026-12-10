@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 
 import { THUMBNAIL_SIZE } from '../../core/constants/app.constants';
 import { CloudPhoto } from '../../core/models/cloud-photo.model';
+import { isVideo } from '../../core/models/photo.model';
 import { CloudPreviewService } from '../../core/services/cloud-preview.service';
 import { IconComponent } from '../icon/icon.component';
 
@@ -12,7 +13,7 @@ import { IconComponent } from '../icon/icon.component';
     @if (src()) {
       <img [src]="src()" alt="" loading="lazy" decoding="async" />
     } @else {
-      <span class="pf-thumb__fallback"><app-icon name="image" [size]="22" /></span>
+      <span class="pf-thumb__fallback"><app-icon [name]="video() ? 'video' : 'image'" [size]="22" [stroke]="video() ? 1.9 : 2" /></span>
     }
   `,
   host: { class: 'pf-thumb' },
@@ -21,6 +22,7 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class CloudThumbComponent {
   readonly photo = input.required<CloudPhoto>();
+  readonly video = computed(() => isVideo(this.photo()));
   readonly src = signal<string | null>(null);
 
   private request = 0;

@@ -32,7 +32,7 @@
             <h2 id="progress-title" class="pf-hero__eyebrow">{{ stateLabel() }}</h2>
             <p class="hero-amount">
               <span class="pf-display">{{ format(left()) }}</span>
-              <span class="pf-hero__sub">{{ left() === 1 ? 'photo' : 'photos' }} left</span>
+              <span class="pf-hero__sub">left to back up</span>
             </p>
           </div>
           @if (counts().kept) {
@@ -44,7 +44,7 @@
             <div
               class="pf-progress pf-progress--dark"
               role="progressbar"
-              aria-label="Kept photos backed up"
+              aria-label="Backup progress"
               aria-valuemin="0"
               aria-valuemax="100"
               [attr.aria-valuenow]="percent()"
@@ -52,11 +52,11 @@
               <div class="pf-progress__fill" [style.width.%]="percent()"></div>
             </div>
             <p class="pf-hero__sub hero-summary">
-              {{ format(counts().backedUp) }} of {{ format(counts().kept) }} kept photos backed up
+              {{ format(counts().backedUp) }} of {{ format(counts().kept) }} kept items backed up
             </p>
           </div>
         } @else {
-          <p class="pf-hero__sub">Photos you keep while reviewing, or back up from the gallery, show up here.</p>
+          <p class="pf-hero__sub">Photos and videos you keep while reviewing, or back up from the gallery, show up here.</p>
         }
         <div class="pf-grid-2">
           <button
@@ -95,7 +95,7 @@
           <ul class="job-list">
             @for (row of uploading(); track row.job.id) {
               <li class="job">
-                <app-photo-thumb class="job__thumb" [uri]="row.uri" />
+                <app-photo-thumb class="job__thumb" [uri]="row.uri" [video]="row.video" />
                 <div class="job__body">
                   <div class="job__line">
                     <span class="job__name">{{ row.name }}</span>
@@ -125,7 +125,7 @@
           <ul class="job-list job-list--failed">
             @for (row of failed(); track row.job.id) {
               <li class="job">
-                <app-photo-thumb class="job__thumb" [uri]="row.uri" />
+                <app-photo-thumb class="job__thumb" [uri]="row.uri" [video]="row.video" />
                 <div class="job__body">
                   <span class="job__name">{{ row.name }}</span>
                   <span class="job__error">
@@ -154,7 +154,7 @@
           <ul class="job-list">
             @for (row of waiting(); track row.job.id) {
               <li class="job job--compact">
-                <app-photo-thumb class="job__thumb" [uri]="row.uri" />
+                <app-photo-thumb class="job__thumb" [uri]="row.uri" [video]="row.video" />
                 <div class="job__body">
                   <span class="job__name">{{ row.name }}</span>
                   <span class="pf-caption">{{ row.meta }}</span>

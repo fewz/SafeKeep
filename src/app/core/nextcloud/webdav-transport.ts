@@ -66,6 +66,7 @@ export interface SaveResult {
     dateTaken: number;
     dateModified: number;
     relativePath?: string;
+    durationMs?: number;
   };
 }
 

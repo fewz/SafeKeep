@@ -1,6 +1,6 @@
 import { SETTING_UPLOAD_CONCURRENCY, SETTING_UPLOAD_PAUSED } from '../constants/app.constants';
 import { AppError, toUserMessage } from '../errors/app-error';
-import { hasVerifiedBackup, Photo } from '../models/photo.model';
+import { hasVerifiedBackup, isVideo, Photo } from '../models/photo.model';
 import { UploadJob } from '../models/upload-job.model';
 import { CloudStorageProvider } from '../nextcloud/cloud-storage';
 import { photoRemotePath } from '../nextcloud/remote-path';
@@ -14,6 +14,8 @@ import { NextcloudService } from './nextcloud.service';
 export interface BackupPlan {
   /** Photos that will be queued (kept ones and ones about to be marked Keep). */
   toUpload: string[];
+  /** Of those, how many are videos (for the sheet and the message). */
+  videosToUpload: number;
   /** Of those, photos not reviewed yet; they are marked Keep first. */
   markKeep: number;
   alreadyBackedUp: number;
@@ -81,7 +83,7 @@ export class UploadQueueService {
   }
 
   async planBackup(photoIds: readonly string[]): Promise<BackupPlan> {
-    const plan: BackupPlan = { toUpload: [], markKeep: 0, alreadyBackedUp: 0, markedForDeletion: 0 };
+    const plan: BackupPlan = { toUpload: [], videosToUpload: 0, markKeep: 0, alreadyBackedUp: 0, markedForDeletion: 0 };
     for (const id of photoIds) {
       const photo = await this.photos.getById(id);
       if (!photo || photo.mediaMissing) {
@@ -93,6 +95,9 @@ export class UploadQueueService {
         plan.alreadyBackedUp += 1;
       } else {
         plan.toUpload.push(photo.id);
+        if (isVideo(photo)) {
+          plan.videosToUpload += 1;
+        }
         if (photo.reviewStatus === 'pending') {
           plan.markKeep += 1;
         }
@@ -334,7 +339,7 @@ export class UploadQueueService {
         remotePath: result.remotePath,
       });
     } catch (error) {
-      const message = toUserMessage(error, 'The photo could not be uploaded. Try again.');
+      const message = toUserMessage(error, 'The file could not be uploaded. Try again.');
       this.logger.warn('UploadQueue', 'Upload failed', {
         mediaStoreId: photo.mediaStoreId,
         code: error instanceof AppError ? error.code : 'unknown',

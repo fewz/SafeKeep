@@ -79,7 +79,7 @@ Services are plain classes constructed via factories in `provide-photo-flow.ts` 
 
 ### Database
 
-- Migrations in `core/database/migrations.ts`; current `DATABASE_VERSION = 4` in `app.constants.ts`.
+- Migrations in `core/database/migrations.ts`; current `DATABASE_VERSION = 7` in `app.constants.ts`.
 - **Schema changes = a new numbered migration.** Never edit old migrations or drop user rows. Bump `DATABASE_VERSION`.
 - **The Kotlin `UploadDatabase` opens the same SQLite file directly** (`upload_jobs`, `photos`, `app_settings` keys like `upload_paused`, `upload_concurrency`). Column/status/setting renames must be mirrored in Kotlin.
 - Implement new `PhotoStore` methods in both `SqlitePhotoStore` and `MemoryPhotoStore`.
@@ -100,7 +100,7 @@ Services are plain classes constructed via factories in `provide-photo-flow.ts` 
 
 - Swipe left never deletes. Physical deletion only after explicit confirmation, only through MediaStore (`PhotoManagerPlugin`). Never read `/storage/emulated/0` directly or `File.delete()` user photos (app cache files are fine).
 - Keep `reviewStatus` (`pending|keep|delete`) separate from `uploadStatus` (`not_required|pending|uploading|uploaded|failed`).
-- No full-resolution originals during scan/review — originals are only for upload. Page through photos; don't hold the whole gallery in memory. Review preloads only the next preview.
+- No full-resolution originals during scan/review — originals are only for upload, with one approved exception: a video's original is read only when the user taps Play in the viewer (streamed by the WebView via `Capacitor.convertFileSrc(contentUri)`, never preloaded, never into a JS buffer). Page through photos; don't hold the whole gallery in memory. Review preloads only the next preview.
 - Never hard-code a Nextcloud server, password, or photo directory.
 - Never log passwords, app passwords, Authorization headers, or URLs with credentials. Never store the app password in SQLite plaintext. Don't disable TLS checks; HTTP only if the user typed `http://` (with a warning).
 - User-facing errors short and plain (use `AppError` subclasses / `toUserMessage`); technical detail goes to `Logger` with a `LogCategory`.
@@ -121,11 +121,12 @@ Used by `/feature` (manager), `designer` and `engineer`. Everything above still 
 
 - **Plans:** `docs/plans/<slug>.md`, in the style of `Plan.MD`: what the user can do when it is done, what to build, tests to add, out of scope. When a feature ships, update **Status** in `Plan.MD` and, for a release, `RELEASE.md`.
 - **Design specs:** `docs/design/<slug>.md`.
+- **Design artifact (source of truth for the look):** the claude.ai design canvas "PhotoFlow UI Design" (canvas title "PhotoFlow Home"), slug `902944b1-1d70-4da9-9222-79743a7c3138`, https://claude.ai/artifact/JoVic84aHxLzFoRsAuuYQf. Its "Design rules" board (`project/StyleGuide.dc.html`) holds the rules. The designer always reads it before designing, follows its rules, and adds every new screen, state, badge or icon to it (new artboards, plus the rule on the Design rules board). The `docs/design/<slug>.md` spec is still written: it is the engineer's handoff and points at the artboards.
 
 ### Who touches what
 | Area | Owner |
 |---|---|
-| `docs/design/**` | designer |
+| `docs/design/**`, the design artifact | designer |
 | `src/**`, `android/**`, `scripts/**`, `package.json` | engineer |
 
 - The designer writes specs, not code: layout per state (empty, loading, error, offline, success), which `pf-*` classes and `--pf-*` tokens to use, copy, and icon shapes (stroke SVG path data for `app-icon`). It follows "UI design" above: light theme, blue = keep, orange = delete, one dark hero card per screen.

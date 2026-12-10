@@ -11,11 +11,12 @@ import {
 } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 
-import { Photo } from '../../core/models/photo.model';
+import { Photo, isVideo } from '../../core/models/photo.model';
 import { formatBytes } from '../../core/utils/bytes';
+import { mediaCountOf } from '../../core/utils/media-count';
 import { IconComponent } from '../icon/icon.component';
 import { PhotoThumbComponent } from '../photo-thumb/photo-thumb.component';
-import { PhotoViewerComponent } from '../photo-viewer/photo-viewer.component';
+import { PhotoViewerComponent, viewerVideo } from '../photo-viewer/photo-viewer.component';
 
 const MAX_THUMBS = 12;
 
@@ -23,7 +24,7 @@ export interface DeleteSummary {
   count: number;
   bytes: number;
   backupBeforeDelete: boolean;
-  /** Photos that still need an upload first; null when not every photo is loaded. */
+  /** Items that still need an upload first; null when not every photo is loaded. */
   uploadFirst: number | null;
   backedUp: number | null;
 }
@@ -43,17 +44,23 @@ export interface DeleteSummary {
       <div class="pf-sheet__handle" aria-hidden="true"></div>
       <h2 id="delete-sheet-title" class="pf-sheet__title">Delete {{ countLabel() }}?</h2>
       @if (shownPhotos().length) {
-        <ul class="pf-sheet__photos" aria-label="Photos to delete">
+        <ul class="pf-sheet__photos" aria-label="To delete">
           @for (photo of shownPhotos(); track photo.id) {
             <li>
               <button
                 type="button"
                 class="pf-sheet__photo"
-                [attr.aria-label]="'View ' + photo.fileName + ' full screen'"
+                [attr.aria-label]="(isVideo(photo) ? 'Play ' : 'View ') + photo.fileName + ' full screen'"
                 (click)="viewing.set(photo)"
               >
-                <app-photo-thumb [uri]="photo.uri" />
-                <span class="pf-sheet__zoom" aria-hidden="true"><app-icon name="expand" [size]="12" [stroke]="2.4" /></span>
+                <app-photo-thumb [uri]="photo.uri" [video]="isVideo(photo)" />
+                <span class="pf-sheet__zoom" aria-hidden="true">
+                  @if (isVideo(photo)) {
+                    <app-icon name="play" [size]="11" [stroke]="3" />
+                  } @else {
+                    <app-icon name="expand" [size]="12" [stroke]="2.4" />
+                  }
+                </span>
               </button>
             </li>
           }
@@ -61,7 +68,7 @@ export interface DeleteSummary {
             <li class="pf-sheet__more">+{{ hiddenCount() }}</li>
           }
         </ul>
-        <p class="pf-caption pf-sheet__hint">Tap a photo to check it full screen.</p>
+        <p class="pf-caption pf-sheet__hint">Tap one to check it full screen.</p>
       }
       <ul class="pf-sheet__facts">
         <li>
@@ -75,7 +82,7 @@ export interface DeleteSummary {
           </li>
           <li>
             <span class="pf-icon-tile pf-icon-tile--fact pf-icon-tile--success"><app-icon name="shield" [size]="17" /></span>
-            <span>If an upload fails, that photo stays on this device.</span>
+            <span>If an upload fails, that one stays on this device.</span>
           </li>
         } @else {
           <li>
@@ -95,7 +102,12 @@ export interface DeleteSummary {
       }
     </section>
     @if (viewing(); as photo) {
-      <app-photo-viewer [uri]="photo.uri" [fileName]="photo.fileName" (closed)="closeViewer()" />
+      <app-photo-viewer
+        [uri]="photo.uri"
+        [video]="viewerVideo(photo)"
+        [fileName]="photo.fileName"
+        (closed)="closeViewer()"
+      />
     }
   `,
   host: { class: 'pf-sheet-host' },
@@ -115,15 +127,22 @@ export class DeleteSheetComponent {
   readonly hiddenCount = computed(() => this.summary().count - this.shownPhotos().length);
 
   readonly native = Capacitor.getPlatform() !== 'web';
+  readonly isVideo = isVideo;
+  readonly viewerVideo = viewerVideo;
   readonly countLabel = computed(() => {
     const count = this.summary().count;
-    return `${new Intl.NumberFormat().format(count)} ${count === 1 ? 'photo' : 'photos'}`;
+    const photos = this.photos();
+    // The rows are loaded for the whole selection: name photos and videos. Otherwise only a total is known.
+    if (photos.length === count) {
+      return mediaCountOf(photos);
+    }
+    return `${new Intl.NumberFormat().format(count)} ${count === 1 ? 'item' : 'items'}`;
   });
   readonly bytesLabel = computed(() => formatBytes(this.summary().bytes));
   readonly backupLine = computed(() => {
     const { uploadFirst, backedUp } = this.summary();
     if (uploadFirst == null) {
-      return 'Photos without a backup upload to Nextcloud first.';
+      return 'Anything without a backup uploads to Nextcloud first.';
     }
     if (uploadFirst === 0) {
       return 'Already backed up on Nextcloud.';

@@ -3,7 +3,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/deletions" text="" aria-label="Back to review deletions" />
     </ion-buttons>
-    <h1 class="pf-screen-title pf-screen-title--small">Marked photo</h1>
+    <h1 class="pf-screen-title pf-screen-title--small">Marked {{ noun() }}</h1>
   </ion-toolbar>
 </ion-header>
 
@@ -13,10 +13,15 @@
       <button
         type="button"
         class="detail-photo"
-        [attr.aria-label]="'View ' + current.fileName + ' full screen'"
+        [attr.aria-label]="(isVideoRow() ? 'Play ' : 'View ') + current.fileName + ' full screen'"
         (click)="viewing.set(true)"
       >
-        <app-photo-thumb [uri]="current.uri" [size]="previewSize" fit="contain" />
+        <app-photo-thumb [uri]="current.uri" [size]="previewSize" fit="contain" [video]="isVideoRow()" />
+        @if (isVideoRow()) {
+          <span class="pf-video-badge pf-video-badge--large" aria-hidden="true">
+            <app-icon name="play" [size]="14" [stroke]="2.6" />{{ length() }}
+          </span>
+        }
         <span class="detail-zoom" aria-hidden="true"><app-icon name="expand" [size]="18" [stroke]="2.2" /></span>
       </button>
 
@@ -51,19 +56,24 @@
           Delete
         </button>
       </div>
-      <p class="pf-caption detail-hint">Put back returns the photo to review. Nothing is removed until you confirm.</p>
+      <p class="pf-caption detail-hint">Put back returns the {{ noun() }} to review. Nothing is removed until you confirm.</p>
     </div>
   } @else if (loaded()) {
     <section class="pf-empty" aria-labelledby="unavailable-title">
       <span class="pf-icon-tile pf-icon-tile--large"><app-icon name="image" [size]="28" /></span>
-      <h2 id="unavailable-title" class="pf-empty__title">Photo unavailable</h2>
-      <p class="pf-body-muted">This photo is no longer marked for deletion.</p>
+      <h2 id="unavailable-title" class="pf-empty__title">Not available</h2>
+      <p class="pf-body-muted">This is no longer marked for deletion.</p>
     </section>
   }
 </ion-content>
 
 @if (viewing() && photo(); as current) {
-  <app-photo-viewer [uri]="current.uri" [fileName]="current.fileName" (closed)="viewing.set(false)" />
+  <app-photo-viewer
+    [uri]="current.uri"
+    [video]="viewerVideo(current)"
+    [fileName]="current.fileName"
+    (closed)="viewing.set(false)"
+  />
 }
 
 @if (confirming(); as summary) {

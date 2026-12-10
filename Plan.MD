@@ -36,12 +36,13 @@ On this machine, put `.tools\node-v24.18.0-win-x64` first on `PATH` before `ng t
 | 2 | Connect to Nextcloud and upload kept photos | Done |
 | 3 | Confirm deletion, backup-before-delete, retry, offline queue | Done |
 | 4 | Performance, background upload, duplicates, richer dashboard | Done |
+| Video review | Scan, review, play, back up and delete videos like photos (`docs/plans/video-review.md`) | Done |
 
 ## Rules that apply to every phase
 
 - Do not hard-code a Nextcloud server, password, or photo directory.
 - Do not read `/storage/emulated/0` or call `File.delete()` on user photos. Cache files inside the app cache may be deleted.
-- Do not load full-resolution originals during scan or review. Original bytes are only for upload.
+- Do not load full-resolution originals during scan or review. Original bytes are only for upload. One approved exception: a video's original is read only after the user taps Play in the viewer, streamed by the WebView and never preloaded.
 - Page through photos. Do not hold the whole gallery in memory.
 - Keep `reviewStatus` (`pending`, `keep`, `delete`) separate from `uploadStatus` (`not_required`, `pending`, `uploading`, `uploaded`, `failed`).
 - Never log passwords, app passwords, authorization headers, or WebDAV URLs that contain credentials.

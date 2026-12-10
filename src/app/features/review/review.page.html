@@ -11,7 +11,7 @@
   <div
     class="review-progress"
     role="progressbar"
-    aria-label="Reviewed photos"
+    aria-label="Review progress"
     aria-valuemin="0"
     aria-valuemax="100"
     [attr.aria-valuenow]="percentDone()"
@@ -43,7 +43,7 @@
         <button
           type="button"
           class="pf-decision pf-decision--delete"
-          aria-label="Mark photo for deletion"
+          [attr.aria-label]="'Mark ' + noun() + ' for deletion'"
           [disabled]="busy()"
           (click)="choose('delete')"
         >
@@ -63,7 +63,7 @@
         <button
           type="button"
           class="pf-decision pf-decision--keep"
-          aria-label="Keep photo"
+          [attr.aria-label]="'Keep ' + noun()"
           [disabled]="busy()"
           (click)="choose('keep')"
         >
@@ -76,7 +76,7 @@
     <section class="pf-empty" aria-labelledby="review-done-title">
       <span class="pf-icon-tile pf-icon-tile--large pf-icon-tile--keep"><app-icon name="check" [size]="30" [stroke]="2.4" /></span>
       <h2 id="review-done-title" class="pf-empty__title">All caught up</h2>
-      <p class="pf-body-muted">There are no photos left to review. Scan again if you added new ones.</p>
+      <p class="pf-body-muted">Nothing left to review. Scan again if you added new photos or videos.</p>
       @if (marked()) {
         <button type="button" class="pf-button pf-button--destructive" (click)="open('/deletions')">
           Review {{ format(marked()) }} marked for deletion
@@ -93,5 +93,10 @@
 </ion-content>
 
 @if (viewing() && current(); as photo) {
-  <app-photo-viewer [src]="previewUrl()" [fileName]="photo.fileName" (closed)="viewing.set(false)" />
+  <app-photo-viewer
+    [src]="previewUrl()"
+    [video]="viewerVideo(photo)"
+    [fileName]="photo.fileName"
+    (closed)="viewing.set(false)"
+  />
 }
