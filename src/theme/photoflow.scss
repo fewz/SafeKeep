@@ -1147,6 +1147,8 @@ ion-tab-button.pf-tab {
 .pf-viewer {
   position: absolute;
   inset: 0;
+  // Keeps the video controls above Android's navigation bar.
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
   display: flex;
   flex-direction: column;
   align-items: center;

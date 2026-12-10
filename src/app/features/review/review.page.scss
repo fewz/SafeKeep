@@ -38,3 +38,8 @@
   color: var(--pf-ink-muted);
   text-align: center;
 }
+
+// Keep the Delete / Undo / Keep buttons above Android's navigation bar (3-button or gesture bar).
+ion-content {
+  --padding-bottom: calc(24px + var(--ion-safe-area-bottom, 0px));
+}
