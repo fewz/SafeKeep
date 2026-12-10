@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'app.photoflow',
-  appName: 'PhotoFlow',
+  appName: 'Safekeep',
   webDir: 'www',
   plugins: {
     CapacitorSQLite: {

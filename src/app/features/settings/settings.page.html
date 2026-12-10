@@ -179,13 +179,13 @@
         </div>
         @if (web) {
           <p class="pf-body-muted">
-            PhotoFlow reads only the folder you choose. Chrome and Edge can delete a photo from it; other browsers leave the
+            Safekeep reads only the folder you choose. Chrome and Edge can delete a photo from it; other browsers leave the
             file in place.
           </p>
           <button type="button" class="pf-button pf-button--secondary" (click)="allowAccess()">Choose photo folder</button>
         } @else {
           <p class="pf-body-muted">
-            PhotoFlow reads photos and videos through Android MediaStore. It only asks when you scan, and opens an original
+            Safekeep reads photos and videos through Android MediaStore. It only asks when you scan, and opens an original
             file only to upload it or to play a video you tap.
           </p>
           @if (photosOnly()) {

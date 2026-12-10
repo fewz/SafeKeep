@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-PhotoFlow (`app.photoflow`) is an Android-first photo cleanup app. The user scans photos on the phone and swipes through them one by one: **right = keep**, **left = mark for deletion**. Kept photos are backed up to a self-hosted **Nextcloud** server (URL/IP set by the user) over WebDAV. There is no backend of our own.
+**Safekeep** (renamed from PhotoFlow on 2026-12-10; package `app.photoflow`) is an Android-first photo cleanup app. Users see the name Safekeep. Code names stay PhotoFlow (`app.photoflow`, `PhotoFlowApp`, `pf-*` classes, `providePhotoFlow`), and so does the Nextcloud backup folder `PhotoFlow/` (`DEFAULT_REMOTE_FOLDER`), so existing backups keep matching. Never change the package id: Android would treat it as a new app. The user scans photos on the phone and swipes through them one by one: **right = keep**, **left = mark for deletion**. Kept photos are backed up to a self-hosted **Nextcloud** server (URL/IP set by the user) over WebDAV. There is no backend of our own.
 
 `Plan.MD` is the product spec and phase history (phases 1–4 done). Read it before larger changes; its "Rules that apply to every phase" are binding.
 
@@ -64,6 +64,9 @@ android/app/src/main/java/app/photoflow/
   upload/                  UploadWorker (WorkManager) + UploadDatabase
   security/SecretStore     encrypted storage for the Nextcloud app password
   thumbnails/              bounded thumbnail cache
+  PhotoFlowApp.kt          Application: installs the crash handler (runs for WorkManager starts too)
+  crash/                   crash reports: saved to filesDir/crash, scrubbed (CrashReportScrubber),
+                           next launch MainActivity asks to e-mail it (crash_report_email in strings.xml)
 ```
 
 Services are plain classes constructed via factories in `provide-photo-flow.ts` (constructor injection of interfaces), so they can be unit-tested with `MemoryPhotoStore` and fakes — see existing `*.spec.ts` for the pattern.
@@ -73,7 +76,7 @@ Services are plain classes constructed via factories in `provide-photo-flow.ts` 
 - **Scan**: `PhotoScannerService` → `MediaLibrary` (Kotlin `PhotoScannerPlugin`). Pages through MediaStore newest-first, metadata only, never file bytes. Permission is requested only when scanning. Limited access (`READ_MEDIA_VISUAL_USER_SELECTED`) must not mark unseen photos `media_missing`. See `docs/android-mediastore.md`.
 - **Review**: `ReviewService` sets `reviewStatus` and pushes a `review_actions` row for Undo. Keep → `uploadStatus = pending` + an `upload_jobs` row via `UploadQueueService.noteKept`. Delete → only marks; never deletes or uploads.
 - **Upload**: `UploadQueueService` (enqueue, pause/resume, retry, cancel, recovery after restart; concurrency 1–2). On Android, pending jobs are claimed by the native WorkManager `UploadWorker`; in the browser and tests uploads run in-page. UI reads status from SQLite, not memory.
-- **Nextcloud**: `NextcloudService` + `NextcloudWebDavProvider`. WebDAV base `{serverUrl}/remote.php/dav/files/{username}/`; remote path `PhotoFlow/YYYY/<English month name>/<file>` (e.g. `2026/March`) from `dateTaken` (`remote-path.ts`). Non-secret config lives in the `nextcloud_config` table; the app password lives in Android encrypted storage (session memory on web).
+- **Nextcloud**: `NextcloudService` + `NextcloudWebDavProvider`. WebDAV base `{serverUrl}/remote.php/dav/files/{username}/`; remote path `PhotoFlow/YYYY/<English month name>/<file>` (folder name kept after the rename to Safekeep) (e.g. `2026/March`) from `dateTaken` (`remote-path.ts`). Non-secret config lives in the `nextcloud_config` table; the app password lives in Android encrypted storage (session memory on web).
 - **Deletion**: `DeletionService` → `PhotoManagerPlugin` (`createDeleteRequest` API 30+, `RecoverableSecurityException` API 29, `ContentResolver.delete` older). Always after explicit user confirmation. `backup_before_delete` defaults on: a photo without a verified backup (`hasVerifiedBackup`) is uploaded first and is not deleted if that fails.
 - **Browser dev mode**: `web-photo-library.ts` uses the File System Access API (directory picker) instead of MediaStore. WebDAV calls go to `/__webdav/...` with an `x-photoflow-target` header; `proxy.conf.mjs` retargets them to the user's Nextcloud origin to avoid CORS.
 

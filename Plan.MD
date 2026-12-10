@@ -37,6 +37,7 @@ On this machine, put `.tools\node-v24.18.0-win-x64` first on `PATH` before `ng t
 | 3 | Confirm deletion, backup-before-delete, retry, offline queue | Done |
 | 4 | Performance, background upload, duplicates, richer dashboard | Done |
 | Video review | Scan, review, play, back up and delete videos like photos (`docs/plans/video-review.md`) | Done |
+| Crash reports | After a crash, the next launch offers to e-mail a cleaned report (`docs/plans/crash-reports.md`) | Built, not tried on a phone |
 
 ## Rules that apply to every phase
 

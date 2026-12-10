@@ -81,7 +81,7 @@ export class PhotoScannerService {
       this.logger.warn('PhotoScanner', 'Photo permission denied');
       throw new MediaPermissionError(
         Capacitor.getPlatform() === 'web'
-          ? 'Choose a photo folder to scan. PhotoFlow only reads the folder you pick.'
+          ? 'Choose a photo folder to scan. Safekeep only reads the folder you pick.'
           : 'Photo access is required to scan this device. You can allow it in system settings.',
       );
     }

@@ -108,7 +108,7 @@ export class NextcloudWebDavProvider implements CloudStorageProvider, CloudLibra
     try {
       return parseListing(result.body ?? '', remotePath);
     } catch {
-      throw new NextcloudConnectionError('Nextcloud sent a folder listing PhotoFlow could not read.');
+      throw new NextcloudConnectionError('Nextcloud sent a folder listing Safekeep could not read.');
     }
   }
 

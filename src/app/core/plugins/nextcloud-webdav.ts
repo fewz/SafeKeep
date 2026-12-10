@@ -20,7 +20,7 @@ interface NextcloudWebDavPlugin {
   upload(call: WebDavUpload): Promise<WebDavResult>;
   /** Downloads a server preview into the preview cache, or returns the cached copy. */
   preview(request: PreviewRequest): Promise<PreviewResult>;
-  /** Downloads an original into Pictures/PhotoFlow through MediaStore. */
+  /** Downloads an original into Pictures/Safekeep through MediaStore. */
   save(request: SaveRequest): Promise<SaveResult>;
   addListener(
     eventName: 'progress',

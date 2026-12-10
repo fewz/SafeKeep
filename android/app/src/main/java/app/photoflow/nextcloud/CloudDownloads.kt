@@ -16,8 +16,8 @@ import java.security.MessageDigest
 /** Downloads for the Nextcloud gallery: cached server previews and originals saved to the phone. */
 object CloudDownloads {
     private const val PREVIEW_DIRECTORY = "cloud-previews"
-    private const val SAVE_FOLDER = "Pictures/PhotoFlow"
-    private const val VIDEO_SAVE_FOLDER = "Movies/PhotoFlow"
+    private const val SAVE_FOLDER = "Pictures/Safekeep"
+    private const val VIDEO_SAVE_FOLDER = "Movies/Safekeep"
 
     class DownloadException(message: String) : IOException(message)
 
@@ -54,8 +54,8 @@ object CloudDownloads {
     }
 
     /**
-     * Streams the original into a new MediaStore image in Pictures/PhotoFlow (a video goes into
-     * Movies/PhotoFlow) and returns its row in the same shape the scanner reports. The row stays pending (hidden) until the download is
+     * Streams the original into a new MediaStore image in Pictures/Safekeep (a video goes into
+     * Movies/Safekeep) and returns its row in the same shape the scanner reports. The row stays pending (hidden) until the download is
      * complete and is removed again when it fails.
      */
     fun saveToDevice(

@@ -4,6 +4,7 @@ import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
 
+import app.photoflow.crash.CrashReports;
 import app.photoflow.plugins.NextcloudWebDavPlugin;
 import app.photoflow.plugins.PhotoManagerPlugin;
 import app.photoflow.plugins.PhotoScannerPlugin;
@@ -21,5 +22,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(UploadWorkPlugin.class);
         super.onCreate(savedInstanceState);
+        // Asks once whether to e-mail the report of a crash from the last run.
+        CrashReports.INSTANCE.showIfPending(this);
     }
 }

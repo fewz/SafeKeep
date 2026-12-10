@@ -100,7 +100,7 @@ export class CloudLibraryService {
   }
 
   /**
-   * Downloads the original onto the phone. On Android it lands in Pictures/PhotoFlow and is
+   * Downloads the original onto the phone. On Android it lands in Pictures/Safekeep and is
    * recorded as kept and backed up, so it is not uploaded again; returns false when the
    * browser handled it as a plain download instead.
    */

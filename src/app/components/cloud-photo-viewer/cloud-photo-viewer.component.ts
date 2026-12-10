@@ -83,11 +83,11 @@ export class CloudPhotoViewerComponent {
   readonly hint = computed(() => {
     if (this.video()) {
       return this.online()
-        ? 'Saving downloads the video into Movies/PhotoFlow. Open it in Nextcloud to play it.'
+        ? 'Saving downloads the video into Movies/Safekeep. Open it in Nextcloud to play it.'
         : 'Connect to the internet to save or open this video.';
     }
     return this.online()
-      ? 'Saving downloads the original into Pictures/PhotoFlow.'
+      ? 'Saving downloads the original into Pictures/Safekeep.'
       : 'Connect to the internet to save or open this photo.';
   });
   readonly onPhone = computed(() => this.photo().onPhone || this.savedHere());
@@ -136,7 +136,7 @@ export class CloudPhotoViewerComponent {
       if (onDevice) {
         this.savedHere.set(true);
         this.message.set({
-          text: `Saved to ${this.video() ? 'Movies' : 'Pictures'}/PhotoFlow on this phone.`,
+          text: `Saved to ${this.video() ? 'Movies' : 'Pictures'}/Safekeep on this phone.`,
           error: false,
         });
         this.saved.emit();
