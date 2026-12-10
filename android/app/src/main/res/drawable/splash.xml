@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Safekeep splash: keep blue with the "Kept photo" logo in the middle. Sized like the
+     Android 12+ system splash icon (288dp canvas), so the hand-over from it does not jump. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_background" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:gravity="center"
+        android:drawable="@drawable/ic_launcher_safekeep_foreground" />
+</layer-list>
