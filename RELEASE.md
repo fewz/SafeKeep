@@ -34,6 +34,12 @@ Release notes, newest first, plus the list of what the app can do. Add a section
 | Crash reports | After a crash, the next launch offers to e-mail a report (no photos, file names or Nextcloud details); nothing is sent without pressing Send | 0.2.1 |
 | Brand | Safekeep name, "Kept photo" app icon with a themed (Android 13+) version, matching splash screen | 0.2.1 |
 
+## 0.2.2 (2026-12-10)
+
+### Fixed
+
+- Deleting could close the app when a photo or video marked for deletion was already gone from the phone, for example deleted or moved to the trash in another gallery app. Items that are already gone now count as deleted and leave the list; the rest go to Android's confirmation as usual. With "selected photos only" access, an item Safekeep can no longer see is kept in the list with a short message instead of being counted as deleted.
+
 ## 0.2.1 (2026-12-10)
 
 ### New

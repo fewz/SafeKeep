@@ -8,6 +8,8 @@ import android.content.IntentSender
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Log
+import app.photoflow.mediastore.PhotoAccess
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +27,7 @@ class PhotoManagerPlugin : Plugin() {
     private var pendingCallId: String? = null
     private var pendingIds: List<String> = emptyList()
     private var pendingSingle = false
+    private var pendingSettled: List<JSObject> = emptyList()
 
     override fun load() {
         deleteLauncher = bridge.registerForActivityResult(
@@ -32,9 +35,12 @@ class PhotoManagerPlugin : Plugin() {
         ) { result ->
             val call = pendingCallId?.let { bridge.getSavedCall(it) } ?: return@registerForActivityResult
             val confirmed = result.resultCode == Activity.RESULT_OK
-            call.resolve(resultsPayload(pendingIds, confirmed, if (confirmed) null else "Deletion was not confirmed.", pendingSingle))
+            val error = if (confirmed) null else "Deletion was not confirmed."
+            val results = pendingSettled + pendingIds.map { resultItem(it, confirmed, error) }
+            call.resolve(payload(results, pendingSingle))
             bridge.releaseCall(call)
             pendingCallId = null
+            pendingSettled = emptyList()
         }
     }
 
@@ -102,12 +108,44 @@ class PhotoManagerPlugin : Plugin() {
     }
 
     private fun deleteAll(call: PluginCall, photos: List<PhotoRef>, single: Boolean) {
+        try {
+            deleteAllUnchecked(call, photos, single)
+        } catch (error: RuntimeException) {
+            // An exception thrown here would crash the app (Capacitor rethrows it on its plugin
+            // thread). Report the photos as not deleted instead.
+            Log.w(TAG, "Delete request failed for ${photos.size} item(s): ${error.javaClass.simpleName}")
+            call.resolve(resultsPayload(photos.map { it.mediaStoreId }, false, "The photo could not be deleted. Try again.", single))
+        }
+    }
+
+    private fun deleteAllUnchecked(call: PluginCall, photos: List<PhotoRef>, single: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // createDeleteRequest rejects the whole batch ("Invalid Uri") when one item no longer
+            // exists, e.g. it was deleted or moved to the trash in another app. Ask only for the
+            // items that are still there.
+            val results = mutableListOf<JSObject>()
+            val present = mutableListOf<PhotoRef>()
+            for (photo in photos) {
+                when (presence(photo.uri)) {
+                    Presence.PRESENT -> present.add(photo)
+                    // Gone and we can see the whole library: it is already off the phone.
+                    Presence.GONE -> if (hasFullAccess(photo.uri)) {
+                        results.add(resultItem(photo.mediaStoreId, true, null))
+                    } else {
+                        results.add(resultItem(photo.mediaStoreId, false, "Safekeep can no longer see this item."))
+                    }
+                    Presence.UNKNOWN -> results.add(resultItem(photo.mediaStoreId, false, "Photo access was denied."))
+                }
+            }
+            if (present.isEmpty()) {
+                call.resolve(payload(results, single))
+                return
+            }
             val pending = MediaStore.createDeleteRequest(
                 context.contentResolver,
-                photos.map { it.uri },
+                present.map { it.uri },
             )
-            launchConfirmation(call, photos.map { it.mediaStoreId }, pending.intentSender, single)
+            launchConfirmation(call, present.map { it.mediaStoreId }, pending.intentSender, single, results)
             return
         }
 
@@ -137,6 +175,7 @@ class PhotoManagerPlugin : Plugin() {
         ids: List<String>,
         intentSender: IntentSender,
         single: Boolean,
+        settled: List<JSObject> = emptyList(),
     ) {
         val launcher = deleteLauncher
         if (launcher == null) {
@@ -145,6 +184,7 @@ class PhotoManagerPlugin : Plugin() {
         }
         pendingIds = ids
         pendingSingle = single
+        pendingSettled = settled
         pendingCallId = call.callbackId
         bridge.saveCall(call)
         launcher.launch(IntentSenderRequest.Builder(intentSender).build())
@@ -173,5 +213,35 @@ class PhotoManagerPlugin : Plugin() {
         return item
     }
 
+    /** Whether the MediaStore still has a row for [uri]. Reads only the id, never the file. */
+    private fun presence(uri: Uri): Presence {
+        return try {
+            context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+                ?.use { if (it.moveToFirst()) Presence.PRESENT else Presence.GONE }
+                ?: Presence.UNKNOWN
+        } catch (_: SecurityException) {
+            Presence.UNKNOWN
+        } catch (_: IllegalArgumentException) {
+            // Not a MediaStore item URI at all: nothing the system dialog could delete.
+            Presence.GONE
+        }
+    }
+
+    /**
+     * With limited access (Android 14+ "selected photos") a missing row may only mean the item is
+     * no longer in the selection, so it must not be reported as deleted.
+     */
+    private fun hasFullAccess(uri: Uri): Boolean {
+        val video = uri.pathSegments.contains("video")
+        val access = if (video) PhotoAccess.videos(context) else PhotoAccess.current(context)
+        return access == "granted"
+    }
+
+    private enum class Presence { PRESENT, GONE, UNKNOWN }
+
     private data class PhotoRef(val mediaStoreId: String, val uri: Uri)
+
+    private companion object {
+        const val TAG = "PhotoManager"
+    }
 }
