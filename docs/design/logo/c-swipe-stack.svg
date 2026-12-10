@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+<!-- Safekeep logo option C: full icon. Adaptive-icon canvas 108x108, artwork inside the central 66 (21..87). -->
+<rect width="108" height="108" fill="#2f5bea"/>
+<rect x="28" y="33" width="34" height="42" rx="6" fill="#b8430f" transform="rotate(-12 45 54)"/><rect x="44" y="30" width="34" height="42" rx="6" fill="#fff" transform="rotate(10 61 51)"/><path d="M53 52 L58.5 57.5 L69 46" stroke="#2f5bea" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(10 61 51)"/>
+</svg>

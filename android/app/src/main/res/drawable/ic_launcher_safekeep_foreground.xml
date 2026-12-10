@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Safekeep launcher icon, option A "Kept photo" (docs/design/logo/a-kept-photo.svg).
+     108x108 adaptive-icon canvas; artwork stays inside the central 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="52"
+        android:pivotY="52"
+        android:rotation="8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M39,29 H65 A6,6 0 0 1 71,35 V70 A6,6 0 0 1 65,76 H39 A6,6 0 0 1 33,70 V35 A6,6 0 0 1 39,29 Z" />
+        <path
+            android:fillColor="#C9D5FB"
+            android:pathData="M38,66 L48,54 L55,61 L60,56 L66,66 Z" />
+        <path
+            android:fillColor="#C9D5FB"
+            android:pathData="M55.5,40 A4.5,4.5 0 1 0 64.5,40 A4.5,4.5 0 1 0 55.5,40 Z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M58,71 A12,12 0 1 0 82,71 A12,12 0 1 0 58,71 Z" />
+    <path
+        android:fillColor="#2F5BEA"
+        android:pathData="M61,71 A9,9 0 1 0 79,71 A9,9 0 1 0 61,71 Z" />
+    <path
+        android:pathData="M65.5,71 L69,74.5 L75,67.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
