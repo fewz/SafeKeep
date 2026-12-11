@@ -38,6 +38,7 @@ On this machine, put `.tools\node-v24.18.0-win-x64` first on `PATH` before `ng t
 | 4 | Performance, background upload, duplicates, richer dashboard | Done |
 | Video review | Scan, review, play, back up and delete videos like photos (`docs/plans/video-review.md`) | Done |
 | Crash reports | After a crash, the next launch offers to e-mail a cleaned report (`docs/plans/crash-reports.md`) | Released in 0.2.1 |
+| Remote folders | Several Nextcloud folders, each with a `Safekeep` subfolder; one is the backup target, all show in the gallery (`docs/plans/remote-folders.md`) | Done (not released) |
 
 ## Rules that apply to every phase
 

@@ -32,6 +32,7 @@ describe('UploadQueueService', () => {
     await repository.saveNextcloudSettings({
       serverUrl: 'https://cloud.example.test',
       username: 'william',
+      remoteFolders: [''],
       baseRemotePath: 'PhotoFlow',
       enabled: true,
     });
@@ -239,6 +240,43 @@ describe('UploadQueueService', () => {
     await queue.recoverAndResume();
 
     expect(cloud.uploads).toEqual(['PhotoFlow/2026/October/Fixture_001.jpg']);
+  });
+
+  it('moves a queued job to the new backup target after the settings change (migration 8)', async () => {
+    online = false;
+    const photo = await repository.findByMediaStoreId('1');
+    await review.decide(photo!.id, 'keep');
+    expect((await repository.listJobs())[0]?.remotePath).toBe('PhotoFlow/2026/October/Fixture_001.jpg');
+    // What migration 8 writes for an existing install.
+    await repository.saveNextcloudSettings({
+      ...(await repository.getNextcloudSettings())!,
+      remoteFolders: ['Family'],
+      baseRemotePath: 'Family/Safekeep',
+    });
+
+    online = true;
+    await queue.recoverAndResume();
+
+    expect(cloud.uploads).toEqual(['Family/Safekeep/2026/October/Fixture_001.jpg']);
+  });
+
+  it('retries a job that failed before the update into the new backup target', async () => {
+    cloud.failUpload = true;
+    const photo = await repository.findByMediaStoreId('1');
+    await review.decide(photo!.id, 'keep');
+    await queue.process();
+    const [failed] = await repository.listJobs();
+    expect(failed?.status).toBe('failed');
+    await repository.saveNextcloudSettings({
+      ...(await repository.getNextcloudSettings())!,
+      remoteFolders: ['Family'],
+      baseRemotePath: 'Family/Safekeep',
+    });
+
+    cloud.failUpload = false;
+    await queue.retry(failed!.id);
+
+    expect(cloud.uploads).toEqual(['Family/Safekeep/2026/October/Fixture_001.jpg']);
   });
 });
 

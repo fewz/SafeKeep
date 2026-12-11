@@ -135,4 +135,15 @@ export const MIGRATIONS: Migration[] = [
     // Length of a video in milliseconds. Photos and videos scanned before this stay NULL.
     statements: [`ALTER TABLE photos ADD COLUMN duration_ms INTEGER`],
   },
+  {
+    version: 8,
+    // `remote_folders` is a JSON array of parent folders ("" = Nextcloud root); every one holds a
+    // `Safekeep` subfolder. `base_remote_path` stays the full backup target (`Family/Safekeep`).
+    // Existing installs restart from the new default; photos keep the `remote_path` they were
+    // uploaded to, so nothing is uploaded again.
+    statements: [
+      `ALTER TABLE nextcloud_config ADD COLUMN remote_folders TEXT`,
+      `UPDATE nextcloud_config SET remote_folders = '["Family"]', base_remote_path = 'Family/Safekeep'`,
+    ],
+  },
 ];

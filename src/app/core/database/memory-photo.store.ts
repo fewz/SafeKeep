@@ -169,12 +169,12 @@ export class MemoryPhotoStore implements PhotoStore {
 
   async getNextcloudSettings(): Promise<NextcloudSettings | null> {
     this.assertReady();
-    return this.nextcloud ? { ...this.nextcloud } : null;
+    return this.nextcloud ? { ...this.nextcloud, remoteFolders: [...this.nextcloud.remoteFolders] } : null;
   }
 
   async saveNextcloudSettings(settings: NextcloudSettings): Promise<void> {
     this.assertReady();
-    this.nextcloud = { ...settings };
+    this.nextcloud = { ...settings, remoteFolders: [...settings.remoteFolders] };
   }
 
   async insertJob(job: UploadJob): Promise<void> {
@@ -275,9 +275,10 @@ export class MemoryPhotoStore implements PhotoStore {
     this.assertReady();
     const sections = new Map<string, CloudSection>();
     for (const photo of this.matchingCloud(filter)) {
-      const section = sections.get(photo.folder) ?? { folder: photo.folder, year: photo.year, month: photo.month, count: 0 };
+      const key = `${photo.year}-${photo.month}`;
+      const section = sections.get(key) ?? { year: photo.year, month: photo.month, count: 0 };
       section.count += 1;
-      sections.set(photo.folder, section);
+      sections.set(key, section);
     }
     return [...sections.values()];
   }

@@ -13,6 +13,7 @@ export type IconName =
   | 'download'
   | 'expand'
   | 'external'
+  | 'folder'
   | 'gallery'
   | 'home'
   | 'image'
@@ -21,6 +22,7 @@ export type IconName =
   | 'pause-circle'
   | 'phone'
   | 'play'
+  | 'plus'
   | 'refresh'
   | 'settings'
   | 'shield'
@@ -88,6 +90,9 @@ export type IconName =
         @case ('expand') {
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path>
         }
+        @case ('folder') {
+          <path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path>
+        }
         @case ('gallery') {
           <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
           <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
@@ -101,6 +106,9 @@ export type IconName =
           <rect x="3" y="4" width="18" height="16" rx="2"></rect>
           <circle cx="9" cy="10" r="2"></circle>
           <path d="M21 16l-5-5-9 9"></path>
+        }
+        @case ('plus') {
+          <path d="M12 5v14M5 12h14"></path>
         }
         @case ('play') {
           <path d="M8.5 5.5v13L19 12z"></path>

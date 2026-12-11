@@ -1,4 +1,4 @@
-import { DEFAULT_REMOTE_FOLDER } from '../constants/app.constants';
+import { DEFAULT_REMOTE_FOLDER, SAFEKEEP_FOLDER } from '../constants/app.constants';
 import { NextcloudConnectionError } from '../errors/app-error';
 
 // Fixed English names, not the device locale, so every phone writes to the same folders.
@@ -98,24 +98,52 @@ export function remoteFileUrl(serverUrl: string, username: string, remotePath: s
   return `${root}${encoded}`;
 }
 
+/**
+ * Cleans a parent folder the user typed: trims, fixes slashes, and drops a trailing `Safekeep`
+ * (it is added for you). Returns `""` for the Nextcloud root, or `null` when a part is `.` or `..`.
+ */
+export function sanitizeParentFolder(value: string | undefined): string | null {
+  const parts = (value ?? '')
+    .trim()
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.some((part) => part === '.' || part === '..')) {
+    return null;
+  }
+  if (parts[parts.length - 1]?.toLowerCase() === SAFEKEEP_FOLDER.toLowerCase()) {
+    parts.pop();
+  }
+  return parts.join('/');
+}
+
+/** `Safekeep` for the root, otherwise `Private/Safekeep`. */
+export function safekeepPath(parent: string): string {
+  return parent ? `${parent}/${SAFEKEEP_FOLDER}` : SAFEKEEP_FOLDER;
+}
+
+/** A full backup path such as `Family/Safekeep`; falls back to the default folder when unusable. */
 export function sanitizeRemoteFolder(value: string | undefined): string {
   const cleaned = (value ?? '')
     .trim()
     .replace(/\\/g, '/')
     .replace(/^\/+|\/+$/g, '');
-  if (!cleaned) {
-    return DEFAULT_REMOTE_FOLDER;
-  }
   const parts = cleaned.split('/').filter((part) => part.length > 0);
-  if (parts.some((part) => part === '.' || part === '..')) {
-    return DEFAULT_REMOTE_FOLDER;
+  if (parts.length === 0 || parts.some((part) => part === '.' || part === '..')) {
+    return safekeepPath(DEFAULT_REMOTE_FOLDER);
   }
   return parts.join('/');
 }
 
-/** `<folder>/<year>/<English month name>/<file>`, for example `PhotoFlow/2026/March/IMG_1.jpg`. */
-export function photoRemotePath(baseFolder: string, photo: { fileName: string; dateTaken: number }): string {
-  const folder = sanitizeRemoteFolder(baseFolder);
+/** The English month name for 0–11, as used in upload paths. */
+export function monthName(month: number): string {
+  return MONTH_NAMES[month] ?? '';
+}
+
+/** `<target>/<year>/<English month name>/<file>`, for example `Family/Safekeep/2026/March/IMG_1.jpg`. */
+export function photoRemotePath(targetPath: string, photo: { fileName: string; dateTaken: number }): string {
+  const folder = sanitizeRemoteFolder(targetPath);
   const when = photo.dateTaken > 0 ? new Date(photo.dateTaken) : new Date();
   const year = String(when.getFullYear());
   const month = MONTH_NAMES[when.getMonth()];

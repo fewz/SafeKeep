@@ -270,7 +270,7 @@ export class SqlitePhotoStore implements PhotoStore {
 
   async getNextcloudSettings(): Promise<NextcloudSettings | null> {
     const rows = await this.query(
-      `SELECT server_url, username, base_remote_path, enabled
+      `SELECT server_url, username, base_remote_path, remote_folders, enabled
        FROM nextcloud_config WHERE id = ?`,
       [NEXTCLOUD_CONFIG_ID],
     );
@@ -281,6 +281,7 @@ export class SqlitePhotoStore implements PhotoStore {
     return {
       serverUrl: String(row['server_url']),
       username: String(row['username']),
+      remoteFolders: parseRemoteFolders(row['remote_folders'], String(row['base_remote_path'])),
       baseRemotePath: String(row['base_remote_path']),
       enabled: numberValue(row['enabled']) === 1,
     };
@@ -290,13 +291,14 @@ export class SqlitePhotoStore implements PhotoStore {
     const now = Date.now();
     await this.run(
       `INSERT INTO nextcloud_config (
-        id, server_url, username, app_password, base_remote_path, enabled, created_at, updated_at
-      ) VALUES (?, ?, ?, '', ?, ?, ?, ?)
+        id, server_url, username, app_password, base_remote_path, remote_folders, enabled, created_at, updated_at
+      ) VALUES (?, ?, ?, '', ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         server_url = excluded.server_url,
         username = excluded.username,
         app_password = '',
         base_remote_path = excluded.base_remote_path,
+        remote_folders = excluded.remote_folders,
         enabled = excluded.enabled,
         updated_at = excluded.updated_at`,
       [
@@ -304,6 +306,7 @@ export class SqlitePhotoStore implements PhotoStore {
         settings.serverUrl,
         settings.username,
         settings.baseRemotePath,
+        JSON.stringify(settings.remoteFolders),
         settings.enabled ? 1 : 0,
         now,
         now,
@@ -466,11 +469,10 @@ export class SqlitePhotoStore implements PhotoStore {
 
   async cloudSections(filter: CloudFilter): Promise<CloudSection[]> {
     const rows = await this.query(
-      `SELECT c.folder, c.year, c.month, COUNT(*) AS count FROM cloud_photos c ${cloudFilter(filter)}
-       GROUP BY c.folder, c.year, c.month ORDER BY c.year DESC, c.month DESC`,
+      `SELECT c.year, c.month, COUNT(*) AS count FROM cloud_photos c ${cloudFilter(filter)}
+       GROUP BY c.year, c.month ORDER BY c.year DESC, c.month DESC`,
     );
     return rows.map((row) => ({
-      folder: String(row['folder']),
       year: numberValue(row['year']),
       month: numberValue(row['month']),
       count: numberValue(row['count']),
@@ -745,4 +747,18 @@ function optionalFlag(value: unknown): boolean | null {
 function numberValue(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** The JSON list from `remote_folders`; a row written before migration 8 falls back to the parent of its target. */
+function parseRemoteFolders(value: unknown, baseRemotePath: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(String(value));
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
+      return parsed as string[];
+    }
+  } catch {
+    // Fall through to the target's parent.
+  }
+  const parts = baseRemotePath.split('/').filter((part) => part.length > 0);
+  return [parts.slice(0, -1).join('/')];
 }

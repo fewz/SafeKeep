@@ -50,9 +50,8 @@ export interface CloudMatch {
   sha256?: string;
 }
 
-/** One month section of the Nextcloud gallery. */
+/** One month section of the Nextcloud gallery, merged across every listed folder. */
 export interface CloudSection {
-  folder: string;
   year: number;
   month: number;
   count: number;

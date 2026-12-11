@@ -1,5 +1,12 @@
 import { NextcloudConnectionError } from '../errors/app-error';
-import { normalizeServerUrl, photoRemotePath, webDavRoot } from './remote-path';
+import {
+  normalizeServerUrl,
+  photoRemotePath,
+  safekeepPath,
+  sanitizeParentFolder,
+  sanitizeRemoteFolder,
+  webDavRoot,
+} from './remote-path';
 
 describe('Nextcloud paths', () => {
   it('normalizes the server URL and builds the WebDAV root', () => {
@@ -31,5 +38,34 @@ describe('Nextcloud paths', () => {
     expect(photoRemotePath('PhotoFlow', { fileName: 'b.jpg', dateTaken: new Date(2026, 11, 31).getTime() })).toBe(
       'PhotoFlow/2026/December/b.jpg',
     );
+  });
+
+  it('cleans a parent folder and strips a typed Safekeep', () => {
+    expect(sanitizeParentFolder('')).toBe('');
+    expect(sanitizeParentFolder('   ')).toBe('');
+    expect(sanitizeParentFolder('/Private/')).toBe('Private');
+    expect(sanitizeParentFolder('\\Private\\Photos')).toBe('Private/Photos');
+    expect(sanitizeParentFolder('Private/Safekeep')).toBe('Private');
+    expect(sanitizeParentFolder('private/safekeep/')).toBe('private');
+    expect(sanitizeParentFolder('Safekeep')).toBe('');
+    expect(sanitizeParentFolder('Safekeep/Private')).toBe('Safekeep/Private');
+  });
+
+  it('rejects a parent folder with . or .. parts', () => {
+    expect(sanitizeParentFolder('..')).toBeNull();
+    expect(sanitizeParentFolder('Private/../Other')).toBeNull();
+    expect(sanitizeParentFolder('./Private')).toBeNull();
+  });
+
+  it('builds the Safekeep path', () => {
+    expect(safekeepPath('')).toBe('Safekeep');
+    expect(safekeepPath('Private')).toBe('Private/Safekeep');
+    expect(safekeepPath('Family/Photos')).toBe('Family/Photos/Safekeep');
+  });
+
+  it('falls back to Family/Safekeep for an unusable target', () => {
+    expect(sanitizeRemoteFolder('')).toBe('Family/Safekeep');
+    expect(sanitizeRemoteFolder('../x')).toBe('Family/Safekeep');
+    expect(sanitizeRemoteFolder('/Private/Safekeep/')).toBe('Private/Safekeep');
   });
 });

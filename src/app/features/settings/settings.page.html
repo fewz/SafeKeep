@@ -91,21 +91,96 @@
           </p>
         </div>
 
-        <div class="pf-field">
-          <label class="pf-field__label" for="nc-folder">Remote folder</label>
-          <input
-            id="nc-folder"
-            class="pf-input"
-            type="text"
-            autocomplete="off"
-            autocapitalize="off"
-            spellcheck="false"
-            aria-describedby="nc-folder-hint"
-            [value]="remoteFolder()"
-            (input)="edit('remoteFolder', $event)"
-          />
-          <p id="nc-folder-hint" class="pf-field__hint">Photos and videos are saved as {{ remotePreview() }}</p>
-        </div>
+        <fieldset class="folders" aria-describedby="folders-hint folders-preview">
+          <legend class="pf-field__label">Folders</legend>
+          <p id="folders-hint" class="pf-field__hint folders__hint">
+            Each folder holds a Safekeep folder. Choose one for new backups.
+          </p>
+
+          <div class="folders__list" role="radiogroup" aria-label="Backup target">
+            @for (row of folderRows(); track row.id; let i = $index) {
+              <div
+                class="folder-row"
+                [class.folder-row--target]="row.target"
+                [class.folder-row--error]="row.error"
+                [class.folder-row--single]="folderRows().length === 1"
+              >
+                <label class="folder-row__pick">
+                  <input
+                    type="radio"
+                    class="pf-radio"
+                    name="backup-target"
+                    [checked]="row.target"
+                    [attr.aria-label]="'Back up to ' + (row.problem ? 'folder ' + (i + 1) : row.path)"
+                    (change)="setTarget(row.id)"
+                  />
+                </label>
+                <input
+                  class="pf-input"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="Top level of Nextcloud"
+                  [id]="'folder-input-' + row.id"
+                  [attr.aria-label]="'Folder ' + (i + 1)"
+                  [attr.aria-describedby]="'folder-meta-' + i"
+                  [attr.aria-invalid]="!!row.error"
+                  [value]="row.value"
+                  (input)="setFolder(row.id, $event)"
+                  (blur)="checkFolder(row.id)"
+                />
+                @if (folderRows().length > 1) {
+                  <button
+                    type="button"
+                    class="folder-row__remove"
+                    [attr.aria-label]="'Remove folder ' + row.name"
+                    (click)="removeFolder(row.id)"
+                  >
+                    <app-icon name="close" [size]="18" [stroke]="2" />
+                  </button>
+                }
+                <div class="folder-row__meta" [id]="'folder-meta-' + i">
+                  @if (!row.problem) {
+                    <span class="folder-row__path"><app-icon name="folder" [size]="14" [stroke]="2.2" />{{ row.pathLabel }}</span>
+                    @if (row.target) {
+                      <span class="folder-row__tag folder-row__tag--target">Backup target</span>
+                    } @else if (!row.error) {
+                      <span class="folder-row__tag">Gallery only</span>
+                    }
+                  }
+                  @if (row.error) {
+                    <p class="pf-field__warning"><app-icon name="alert" [size]="14" [stroke]="2.2" />{{ row.error }}</p>
+                  }
+                  @if (row.note) {
+                    <p class="pf-field__hint">{{ row.note }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="pf-button pf-button--secondary"
+            [disabled]="folderRows().length >= maxFolders"
+            [attr.aria-describedby]="folderRows().length >= maxFolders ? 'folders-limit' : null"
+            (click)="addFolder()"
+          >
+            <app-icon name="plus" [size]="18" [stroke]="2.2" /> Add folder
+          </button>
+          @if (folderRows().length >= maxFolders) {
+            <p id="folders-limit" class="pf-field__hint folders__limit">You can list up to {{ maxFolders }} folders.</p>
+          }
+
+          <p id="folders-preview" class="pf-field__hint">
+            New backups go to <strong class="folders__path">{{ remotePreview() }}</strong>. The gallery shows all folders.
+            @if (targetChanged()) {
+              Earlier backups stay where they are.
+            }
+          </p>
+          <p class="pf-sr-only" role="status">{{ folderAnnouncement() }}</p>
+        </fieldset>
 
         <div class="pf-grid-2">
           <button type="button" class="pf-button pf-button--secondary" [disabled]="connectionBusy()" (click)="testConnection()">

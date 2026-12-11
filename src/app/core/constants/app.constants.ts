@@ -1,5 +1,5 @@
 export const APP_VERSION = '0.2.2';
-export const DATABASE_VERSION = 7;
+export const DATABASE_VERSION = 8;
 export const DB_NAME = 'photoflow';
 export const GALLERY_PAGE_SIZE = 20;
 export const SCAN_PAGE_SIZE = 100;
@@ -19,6 +19,12 @@ export const SETTING_CLOUD_SOURCE = 'cloud_source';
 export const CLOUD_PAGE_SIZE = 60;
 /** The Nextcloud gallery refreshes on open when its listing is older than this. */
 export const CLOUD_SYNC_MAX_AGE_MS = 5 * 60 * 1000;
-export const DEFAULT_REMOTE_FOLDER = 'PhotoFlow';
+/** The parent folder a new install starts with: backups go to `Family/Safekeep`. */
+export const DEFAULT_REMOTE_FOLDER = 'Family';
+/** Fixed subfolder inside every listed folder. The user never types it. */
+export const SAFEKEEP_FOLDER = 'Safekeep';
+export const MAX_REMOTE_FOLDERS = 10;
+/** Folders (full paths) the last Nextcloud gallery update did not find on the server, as JSON. */
+export const SETTING_CLOUD_MISSING = 'cloud_missing';
 export const NEXTCLOUD_CONFIG_ID = 'default';
 export const SECRET_APP_PASSWORD = 'nextcloud_app_password';

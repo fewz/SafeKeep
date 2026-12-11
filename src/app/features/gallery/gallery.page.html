@@ -174,7 +174,7 @@
       <div class="pf-cloud-status" role="status">
         <span class="pf-dot" [class.pf-dot--delete]="cloud.syncError()" aria-hidden="true"></span>
         <div class="pf-cloud-status__text">
-          <p class="pf-title">{{ cloud.syncError() ? 'Could not update' : 'Connected · ' + cloud.folderName() + ' folder' }}</p>
+          <p class="pf-title">{{ cloud.syncError() ? 'Could not update' : 'Connected · ' + cloud.folderLabel() }}</p>
           <p class="pf-caption">{{ cloud.syncError() ?? (cloud.syncing() ? 'Updating from Nextcloud…' : cloudUpdated()) }}</p>
         </div>
         <button
@@ -193,6 +193,16 @@
         <span class="gallery-feedback__text">
           <strong>You are offline.</strong> Showing previews saved on this phone. The rest loads when you are back online.
         </span>
+      </div>
+    }
+
+    @if (cloud.missingNote(); as note) {
+      <div class="pf-notice pf-notice--outline gallery-feedback" role="status">
+        <app-icon name="folder" [size]="18" [stroke]="2" />
+        <span class="gallery-feedback__text">
+          <strong>{{ note.strong }}</strong> {{ note.rest }}
+        </span>
+        <button type="button" class="pf-link" (click)="open('/settings')">Edit folders</button>
       </div>
     }
 
@@ -227,10 +237,17 @@
         </span>
         @if (cloud.syncing()) {
           <h2 id="cloud-empty-title" class="pf-empty__title">Loading from Nextcloud</h2>
-          <p class="pf-body-muted">Listing your backup folder.</p>
+          <p class="pf-body-muted">{{ cloud.roots().length > 1 ? 'Listing your folders.' : 'Listing your backup folder.' }}</p>
         } @else if (cloud.counts().total === 0) {
           <h2 id="cloud-empty-title" class="pf-empty__title">No backups yet</h2>
-          <p class="pf-body-muted">Photos and videos you keep are backed up to the {{ cloud.folderName() }} folder and show up here.</p>
+          <p class="pf-body-muted">
+            @if (cloud.roots().length > 1) {
+              Photos and videos you keep are backed up to <strong>{{ cloud.target() }}</strong>. Anything in your
+              {{ cloud.roots().length }} folders shows up here.
+            } @else {
+              Photos and videos you keep are backed up to <strong>{{ cloud.target() }}</strong> and show up here.
+            }
+          </p>
         } @else {
           <h2 id="cloud-empty-title" class="pf-empty__title">Nothing here</h2>
           <p class="pf-body-muted">Nothing matches this filter.</p>

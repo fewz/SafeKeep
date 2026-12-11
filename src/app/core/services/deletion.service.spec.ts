@@ -39,6 +39,7 @@ describe('DeletionService', () => {
     await repository.saveNextcloudSettings({
       serverUrl: 'https://cloud.example.test',
       username: 'william',
+      remoteFolders: [''],
       baseRemotePath: 'PhotoFlow',
       enabled: true,
     });

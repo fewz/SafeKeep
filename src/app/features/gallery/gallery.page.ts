@@ -18,7 +18,6 @@ import { IconComponent } from '../../components/icon/icon.component';
 import { PhotoThumbComponent } from '../../components/photo-thumb/photo-thumb.component';
 import { PhotoViewerComponent, ViewerVideo, viewerVideo } from '../../components/photo-viewer/photo-viewer.component';
 import {
-  DEFAULT_REMOTE_FOLDER,
   GALLERY_PAGE_SIZE,
   SETTING_GALLERY_COLUMNS,
   SETTING_GALLERY_SOURCE,
@@ -29,6 +28,7 @@ import { isVideo, Photo, PhotoCounts, PhotoQuery } from '../../core/models/photo
 import { PhotoRepository } from '../../core/repositories/photo.repository';
 import { CloudLibraryService } from '../../core/services/cloud-library.service';
 import { NetworkMonitor } from '../../core/services/network-monitor';
+import { galleryRoots } from '../../core/services/nextcloud.service';
 import { SecureCredentialStore } from '../../core/services/secure-credential.store';
 import { durationLabel, formatDuration } from '../../core/utils/duration';
 import { mediaCount } from '../../core/utils/media-count';
@@ -110,7 +110,7 @@ export class GalleryPage implements ViewWillEnter, ViewWillLeave, OnDestroy {
   readonly source = signal<GallerySource>('phone');
   readonly cloud = new CloudGallery(inject(CloudLibraryService), inject(NetworkMonitor), async () => {
     const settings = await this.repository.getNextcloudSettings();
-    return settings?.baseRemotePath || DEFAULT_REMOTE_FOLDER;
+    return settings ? { roots: galleryRoots(settings), target: settings.baseRemotePath } : { roots: [], target: '' };
   });
   readonly cloudUpdated = computed(() => {
     const at = this.cloud.lastSynced();

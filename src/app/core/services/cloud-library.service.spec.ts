@@ -30,19 +30,20 @@ describe('CloudLibraryService', () => {
     await repository.saveNextcloudSettings({
       serverUrl: 'https://cloud.example.test',
       username: 'william',
-      baseRemotePath: 'PhotoFlow',
+      remoteFolders: ['Family'],
+      baseRemotePath: 'Family/Safekeep',
       enabled: true,
     });
     await credentials.setAppPassword('secret-value');
-    server.folder('PhotoFlow', [folder('PhotoFlow/2025'), folder('PhotoFlow/2026'), file('PhotoFlow/readme.md', 9, 'text/markdown')]);
-    server.folder('PhotoFlow/2025', [folder('PhotoFlow/2025/December', 'dec-1')]);
-    server.folder('PhotoFlow/2026', [folder('PhotoFlow/2026/March', 'mar-1'), folder('PhotoFlow/2026/October', 'oct-1')]);
-    server.folder('PhotoFlow/2025/December', [file('PhotoFlow/2025/December/Fixture_001.jpg', 1)]);
-    server.folder('PhotoFlow/2026/March', [file('PhotoFlow/2026/March/Fixture_002.jpg', 2)]);
-    server.folder('PhotoFlow/2026/October', [
-      file('PhotoFlow/2026/October/Fixture_003.jpg', 3),
-      file('PhotoFlow/2026/October/Fixture_004.jpg', 4),
-      file('PhotoFlow/2026/October/notes.txt', 5, 'text/plain'),
+    server.folder('Family/Safekeep', [folder('Family/Safekeep/2025'), folder('Family/Safekeep/2026'), file('Family/Safekeep/readme.md', 9, 'text/markdown')]);
+    server.folder('Family/Safekeep/2025', [folder('Family/Safekeep/2025/December', 'dec-1')]);
+    server.folder('Family/Safekeep/2026', [folder('Family/Safekeep/2026/March', 'mar-1'), folder('Family/Safekeep/2026/October', 'oct-1')]);
+    server.folder('Family/Safekeep/2025/December', [file('Family/Safekeep/2025/December/Fixture_001.jpg', 1)]);
+    server.folder('Family/Safekeep/2026/March', [file('Family/Safekeep/2026/March/Fixture_002.jpg', 2)]);
+    server.folder('Family/Safekeep/2026/October', [
+      file('Family/Safekeep/2026/October/Fixture_003.jpg', 3),
+      file('Family/Safekeep/2026/October/Fixture_004.jpg', 4),
+      file('Family/Safekeep/2026/October/notes.txt', 5, 'text/plain'),
     ]);
   });
 
@@ -57,9 +58,9 @@ describe('CloudLibraryService', () => {
       'Fixture_001.jpg',
     ]);
     expect(await library.sections('all')).toEqual([
-      { folder: 'PhotoFlow/2026/October', year: 2026, month: 9, count: 2 },
-      { folder: 'PhotoFlow/2026/March', year: 2026, month: 2, count: 1 },
-      { folder: 'PhotoFlow/2025/December', year: 2025, month: 11, count: 1 },
+      { year: 2026, month: 9, count: 2 },
+      { year: 2026, month: 2, count: 1 },
+      { year: 2025, month: 11, count: 1 },
     ]);
     expect(await library.needsSync()).toBe(false);
   });
@@ -68,19 +69,19 @@ describe('CloudLibraryService', () => {
     await library.sync();
     server.listed = [];
 
-    server.folder('PhotoFlow/2026', [folder('PhotoFlow/2026/March', 'mar-1'), folder('PhotoFlow/2026/October', 'oct-2')]);
-    server.folder('PhotoFlow/2026/October', [file('PhotoFlow/2026/October/Fixture_005.jpg', 6)]);
+    server.folder('Family/Safekeep/2026', [folder('Family/Safekeep/2026/March', 'mar-1'), folder('Family/Safekeep/2026/October', 'oct-2')]);
+    server.folder('Family/Safekeep/2026/October', [file('Family/Safekeep/2026/October/Fixture_005.jpg', 6)]);
     await library.sync();
 
-    expect(server.listed).not.toContain('PhotoFlow/2026/March');
-    expect(server.listed).toContain('PhotoFlow/2026/October');
+    expect(server.listed).not.toContain('Family/Safekeep/2026/March');
+    expect(server.listed).toContain('Family/Safekeep/2026/October');
     const names = (await library.list({ filter: 'all', limit: 10, offset: 0 })).map((photo) => photo.fileName);
     expect(names).toEqual(['Fixture_005.jpg', 'Fixture_002.jpg', 'Fixture_001.jpg']);
   });
 
   it('forgets folders that were removed from the server', async () => {
     await library.sync();
-    server.folder('PhotoFlow', [folder('PhotoFlow/2026')]);
+    server.folder('Family/Safekeep', [folder('Family/Safekeep/2026')]);
 
     await library.sync();
 
@@ -94,7 +95,7 @@ describe('CloudLibraryService', () => {
       ...photo,
       reviewStatus: 'keep',
       uploadStatus: 'uploaded',
-      remotePath: 'PhotoFlow/2026/October/Fixture_003.jpg',
+      remotePath: 'Family/Safekeep/2026/October/Fixture_003.jpg',
     });
     await library.sync();
 
@@ -108,7 +109,7 @@ describe('CloudLibraryService', () => {
 
   it('matches by checksum when both sides have one, whatever the name or path', async () => {
     const digest = 'a'.repeat(64);
-    server.folder('PhotoFlow/2026/October', [{ ...file('PhotoFlow/2026/October/Fixture_003.jpg', 3), sha256: digest }]);
+    server.folder('Family/Safekeep/2026/October', [{ ...file('Family/Safekeep/2026/October/Fixture_003.jpg', 3), sha256: digest }]);
     await localPhoto('1', { fileName: 'Renamed.jpg', sha256: digest.toUpperCase() });
     await library.sync();
 
@@ -117,14 +118,14 @@ describe('CloudLibraryService', () => {
   });
 
   it('does not fall back to name and size when the checksums differ', async () => {
-    server.folder('PhotoFlow/2026/October', [
-      { ...file('PhotoFlow/2026/October/Fixture_003.jpg', 3), sha256: 'b'.repeat(64) },
+    server.folder('Family/Safekeep/2026/October', [
+      { ...file('Family/Safekeep/2026/October/Fixture_003.jpg', 3), sha256: 'b'.repeat(64) },
     ]);
     await localPhoto('1', {
       fileName: 'Fixture_003.jpg',
       sizeBytes: 1003,
       sha256: 'c'.repeat(64),
-      remotePath: 'PhotoFlow/2026/October/Fixture_003.jpg',
+      remotePath: 'Family/Safekeep/2026/October/Fixture_003.jpg',
     });
     await library.sync();
 
@@ -150,7 +151,7 @@ describe('CloudLibraryService', () => {
     expect(await repository.findByMediaStoreId('1')).toMatchObject({
       reviewStatus: 'keep',
       uploadStatus: 'uploaded',
-      remotePath: 'PhotoFlow/2026/March/Fixture_002.jpg',
+      remotePath: 'Family/Safekeep/2026/March/Fixture_002.jpg',
       remoteETag: 'etag-2',
     });
     expect((await repository.findByMediaStoreId('2'))?.reviewStatus).toBe('pending');
@@ -164,7 +165,7 @@ describe('CloudLibraryService', () => {
       id: 'job-1',
       photoId: photo.id,
       localUri: photo.uri,
-      remotePath: 'PhotoFlow/2026/October/Fixture_003.jpg',
+      remotePath: 'Family/Safekeep/2026/October/Fixture_003.jpg',
       status: 'pending',
       progress: 0,
       retryCount: 0,
@@ -186,7 +187,7 @@ describe('CloudLibraryService', () => {
     expect(await repository.findByMediaStoreId('1')).toMatchObject({
       reviewStatus: 'delete',
       uploadStatus: 'not_required',
-      remotePath: 'PhotoFlow/2026/October/Fixture_004.jpg',
+      remotePath: 'Family/Safekeep/2026/October/Fixture_004.jpg',
       remoteETag: 'etag-4',
     });
   });
@@ -205,7 +206,8 @@ describe('CloudLibraryService', () => {
     await repository.saveNextcloudSettings({
       serverUrl: 'https://cloud.example.test',
       username: 'william',
-      baseRemotePath: 'Backups',
+      remoteFolders: ['Backups'],
+      baseRemotePath: 'Backups/Safekeep',
       enabled: true,
     });
 
@@ -219,6 +221,107 @@ describe('CloudLibraryService', () => {
     await expect(library.sync()).rejects.toBeInstanceOf(NetworkError);
     expect(server.listed).toEqual([]);
   });
+
+  describe('several folders', () => {
+    beforeEach(async () => {
+      await useFolders(['Family', 'Private'], 'Family/Safekeep');
+      server.folder('Private/Safekeep', [folder('Private/Safekeep/2026')]);
+      server.folder('Private/Safekeep/2026', [folder('Private/Safekeep/2026/March', 'pm-1')]);
+      server.folder('Private/Safekeep/2026/March', [file('Private/Safekeep/2026/March/Private_001.jpg', 7)]);
+    });
+
+    it('lists every folder and merges the same month into one section', async () => {
+      await library.sync();
+
+      expect((await library.counts()).total).toBe(5);
+      expect(await library.sections('all')).toEqual([
+        { year: 2026, month: 9, count: 2 },
+        { year: 2026, month: 2, count: 2 },
+        { year: 2025, month: 11, count: 1 },
+      ]);
+      const march = (await library.list({ filter: 'all', limit: 10, offset: 0 })).filter((photo) => photo.month === 2);
+      expect(march.map((photo) => photo.remotePath).sort()).toEqual([
+        'Family/Safekeep/2026/March/Fixture_002.jpg',
+        'Private/Safekeep/2026/March/Private_001.jpg',
+      ]);
+    });
+
+    it('skips a folder that is missing, reports it and still loads the others', async () => {
+      server.folder('Private/Safekeep', null);
+
+      await library.sync();
+
+      expect((await library.counts()).total).toBe(4);
+      expect(await library.missingFolders()).toEqual(['Private/Safekeep']);
+    });
+
+    it('reports a folder as found again once it exists', async () => {
+      server.folder('Private/Safekeep', null);
+      await library.sync();
+      server.folder('Private/Safekeep', [folder('Private/Safekeep/2026')]);
+
+      await library.sync();
+
+      expect(await library.missingFolders()).toEqual([]);
+    });
+
+    it('forgets a missing folder from the report once it leaves the list', async () => {
+      server.folder('Private/Safekeep', null);
+      await library.sync();
+      await useFolders(['Family'], 'Family/Safekeep');
+
+      expect(await library.missingFolders()).toEqual([]);
+    });
+
+    it('keeps the cached listing of a folder that failed with a network error', async () => {
+      await library.sync();
+      server.failing.add('Private/Safekeep');
+      server.folder('Family/Safekeep/2026', [folder('Family/Safekeep/2026/March', 'mar-1')]);
+
+      await expect(library.sync()).rejects.toBeInstanceOf(NetworkError);
+
+      const names = (await library.list({ filter: 'all', limit: 10, offset: 0 })).map((photo) => photo.fileName);
+      expect(names).toContain('Private_001.jpg');
+      // The folder that did load was updated: October and 2025 are gone from the server.
+      expect(names).not.toContain('Fixture_003.jpg');
+      expect(names).toContain('Fixture_002.jpg');
+    });
+
+    it('drops the cache of a folder removed from the list and re-syncs when the list changes', async () => {
+      await library.sync();
+      expect(await library.needsSync()).toBe(false);
+
+      await useFolders(['Family'], 'Family/Safekeep');
+
+      expect(await library.needsSync()).toBe(true);
+      await library.sync();
+      const names = (await library.list({ filter: 'all', limit: 10, offset: 0 })).map((photo) => photo.fileName);
+      expect(names).not.toContain('Private_001.jpg');
+      expect(names).toHaveLength(4);
+    });
+
+    it('records a phone photo found in a folder that is not the backup target', async () => {
+      await localPhoto('1', { fileName: 'Private_001.jpg', sizeBytes: 1007 });
+
+      expect(await library.sync()).toEqual({ kept: 1, markedForDeletion: 0 });
+
+      expect(await repository.findByMediaStoreId('1')).toMatchObject({
+        reviewStatus: 'keep',
+        uploadStatus: 'uploaded',
+        remotePath: 'Private/Safekeep/2026/March/Private_001.jpg',
+      });
+    });
+  });
+
+  async function useFolders(remoteFolders: string[], baseRemotePath: string): Promise<void> {
+    await repository.saveNextcloudSettings({
+      serverUrl: 'https://cloud.example.test',
+      username: 'william',
+      remoteFolders,
+      baseRemotePath,
+      enabled: true,
+    });
+  }
 
   it('records a photo saved to the phone as kept and backed up', async () => {
     await library.sync();
@@ -245,14 +348,23 @@ describe('CloudLibraryService', () => {
 
 class FakeServer implements CloudLibraryProvider {
   listed: string[] = [];
+  /** Folders whose listing fails with a network error. */
+  readonly failing = new Set<string>();
   private readonly folders = new Map<string, RemoteEntry[]>();
 
-  folder(path: string, entries: RemoteEntry[]): void {
+  folder(path: string, entries: RemoteEntry[] | null): void {
+    if (entries === null) {
+      this.folders.delete(path);
+      return;
+    }
     this.folders.set(path, entries);
   }
 
   async listFolder(_session: NextcloudSession, remotePath: string): Promise<RemoteEntry[] | null> {
     this.listed.push(remotePath);
+    if (this.failing.has(remotePath)) {
+      throw new NetworkError('Nextcloud could not be reached.');
+    }
     return this.folders.get(remotePath) ?? null;
   }
 

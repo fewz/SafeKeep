@@ -1,4 +1,9 @@
-import { CLOUD_SYNC_MAX_AGE_MS, SETTING_CLOUD_LAST_SYNC, SETTING_CLOUD_SOURCE } from '../constants/app.constants';
+import {
+  CLOUD_SYNC_MAX_AGE_MS,
+  SETTING_CLOUD_LAST_SYNC,
+  SETTING_CLOUD_MISSING,
+  SETTING_CLOUD_SOURCE,
+} from '../constants/app.constants';
 import { AppError, NetworkError } from '../errors/app-error';
 import { CloudCounts, CloudFilter, CloudFolder, CloudPhoto, CloudPhotoQuery, CloudSection } from '../models/cloud-photo.model';
 import { NextcloudSession } from '../models/nextcloud.model';
@@ -9,7 +14,7 @@ import { PreviewResult } from '../nextcloud/webdav-transport';
 import { PhotoRepository } from '../repositories/photo.repository';
 import { Logger } from './logger.service';
 import { NetworkStatus } from './network-monitor';
-import { NextcloudService } from './nextcloud.service';
+import { galleryRoots, NextcloudService } from './nextcloud.service';
 import { CredentialStore } from './secure-credential.store';
 
 const SESSION_TTL_MS = 60_000;
@@ -25,8 +30,8 @@ export interface RecordedBackups {
 export type CloudSyncReport = RecordedBackups;
 
 /**
- * The photos PhotoFlow backed up to Nextcloud. The `<base>/<year>/<month>` folders are listed
- * into SQLite, so the gallery pages through them like local photos and still shows them
+ * The photos Safekeep backed up to Nextcloud. The `<folder>/Safekeep/<year>/<month>` folders of
+ * every listed folder are listed into SQLite, so the gallery pages through them like local photos and still shows them
  * offline. A month folder whose etag has not changed is not listed again.
  */
 export class CloudLibraryService {
@@ -48,6 +53,24 @@ export class CloudLibraryService {
       this.credentials.hasAppPassword(),
     ]);
     return Boolean(settings?.enabled && settings.serverUrl && settings.username && hasPassword);
+  }
+
+  /** Safekeep folders (full paths) the last update did not find on the server and that are still in the list. */
+  async missingFolders(): Promise<string[]> {
+    const [stored, settings] = await Promise.all([
+      this.photos.getSetting(SETTING_CLOUD_MISSING),
+      this.photos.getNextcloudSettings(),
+    ]);
+    if (!stored || !settings) {
+      return [];
+    }
+    try {
+      const parsed: unknown = JSON.parse(stored);
+      const roots = galleryRoots(settings);
+      return Array.isArray(parsed) ? parsed.filter((path): path is string => typeof path === 'string' && roots.includes(path)) : [];
+    } catch {
+      return [];
+    }
   }
 
   async lastSyncedAt(): Promise<number | null> {
@@ -178,48 +201,66 @@ export class CloudLibraryService {
     if ((await this.photos.getSetting(SETTING_CLOUD_SOURCE)) !== source) {
       await this.photos.clearCloudLibrary();
       await this.photos.setSetting(SETTING_CLOUD_SOURCE, source);
+      await this.photos.setSetting(SETTING_CLOUD_MISSING, '[]');
     }
-    try {
-      const known = new Map((await this.photos.listCloudFolders()).map((folder) => [folder.path, folder]));
-      const seen: string[] = [];
-      let changed = 0;
-      const base = session.baseRemotePath;
-      const years = ((await this.cloud.listFolder(session, base)) ?? [])
-        .filter((entry) => entry.isFolder && /^\d{4}$/.test(entry.name))
-        .sort((left, right) => Number(right.name) - Number(left.name));
-      for (const year of years) {
-        const months = ((await this.cloud.listFolder(session, year.path)) ?? [])
-          .filter((entry) => entry.isFolder && monthFolderIndex(entry.name) >= 0)
-          .sort((left, right) => monthFolderIndex(right.name) - monthFolderIndex(left.name));
-        for (const month of months) {
-          seen.push(month.path);
-          const folder: CloudFolder = {
-            path: month.path,
-            etag: month.etag,
-            year: Number(year.name),
-            month: monthFolderIndex(month.name),
-          };
-          const cached = known.get(month.path);
-          if (cached && month.etag && cached.etag === month.etag) {
-            continue;
-          }
-          const files = (await this.cloud.listFolder(session, month.path)) ?? [];
-          await this.photos.replaceCloudFolder(folder, files.filter(isPhotoEntry).map((file) => toCloudPhoto(file, folder)));
-          changed += 1;
-          onFolder?.();
+    const known = new Map((await this.photos.listCloudFolders()).map((folder) => [folder.path, folder]));
+    const seen: string[] = [];
+    const missing: string[] = [];
+    const failedRoots: string[] = [];
+    let failure: unknown = null;
+    let changed = 0;
+    for (const root of session.galleryRoots) {
+      try {
+        const entries = await this.cloud.listFolder(session, root);
+        if (entries === null) {
+          missing.push(root);
+          continue;
         }
+        const years = entries
+          .filter((entry) => entry.isFolder && /^\d{4}$/.test(entry.name))
+          .sort((left, right) => Number(right.name) - Number(left.name));
+        for (const year of years) {
+          const months = ((await this.cloud.listFolder(session, year.path)) ?? [])
+            .filter((entry) => entry.isFolder && monthFolderIndex(entry.name) >= 0)
+            .sort((left, right) => monthFolderIndex(right.name) - monthFolderIndex(left.name));
+          for (const month of months) {
+            seen.push(month.path);
+            const folder: CloudFolder = {
+              path: month.path,
+              etag: month.etag,
+              year: Number(year.name),
+              month: monthFolderIndex(month.name),
+            };
+            const cached = known.get(month.path);
+            if (cached && month.etag && cached.etag === month.etag) {
+              continue;
+            }
+            const files = (await this.cloud.listFolder(session, month.path)) ?? [];
+            await this.photos.replaceCloudFolder(folder, files.filter(isPhotoEntry).map((file) => toCloudPhoto(file, folder)));
+            changed += 1;
+            onFolder?.();
+          }
+        }
+      } catch (error) {
+        // This root could not be listed (network, sign-in…): keep what is cached for it and go on.
+        failedRoots.push(root);
+        failure ??= error;
+        this.logger.warn('Nextcloud', 'A Nextcloud folder could not be listed', {
+          code: error instanceof AppError ? error.code : 'unknown',
+          message: error instanceof Error ? error.message : 'unknown',
+        });
       }
-      await this.photos.deleteCloudFoldersExcept(seen);
-      await this.photos.setSetting(SETTING_CLOUD_LAST_SYNC, String(Date.now()));
-      this.logger.info('Nextcloud', 'Nextcloud gallery updated', { folders: seen.length, changed });
-      return await this.recordBackups();
-    } catch (error) {
-      this.logger.warn('Nextcloud', 'Nextcloud gallery update failed', {
-        code: error instanceof AppError ? error.code : 'unknown',
-        message: error instanceof Error ? error.message : 'unknown',
-      });
-      throw error;
     }
+    // Only roots that are gone from the server or the list lose their cache, not roots that failed.
+    const kept = [...known.keys()].filter((path) => failedRoots.some((root) => path.startsWith(`${root}/`)));
+    await this.photos.deleteCloudFoldersExcept([...seen, ...kept]);
+    await this.photos.setSetting(SETTING_CLOUD_MISSING, JSON.stringify(missing));
+    if (failure !== null) {
+      throw failure;
+    }
+    await this.photos.setSetting(SETTING_CLOUD_LAST_SYNC, String(Date.now()));
+    this.logger.info('Nextcloud', 'Nextcloud gallery updated', { roots: session.galleryRoots.length, folders: seen.length, changed });
+    return await this.recordBackups();
   }
 
   private async session(): Promise<NextcloudSession> {
@@ -233,8 +274,13 @@ export class CloudLibraryService {
   }
 }
 
-function sourceKey(settings: { serverUrl: string; username: string; baseRemotePath: string }): string {
-  return `${settings.serverUrl}|${settings.username}|${settings.baseRemotePath}`;
+function sourceKey(settings: {
+  serverUrl: string;
+  username: string;
+  remoteFolders: readonly string[];
+  baseRemotePath: string;
+}): string {
+  return `${settings.serverUrl}|${settings.username}|${JSON.stringify([...galleryRoots(settings)].sort())}`;
 }
 
 function toCloudPhoto(entry: RemoteEntry, folder: CloudFolder): Omit<CloudPhoto, 'onPhone'> {

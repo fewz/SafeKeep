@@ -1,9 +1,9 @@
-import { SETTING_UPLOAD_CONCURRENCY, SETTING_UPLOAD_PAUSED } from '../constants/app.constants';
+import { DEFAULT_REMOTE_FOLDER, SETTING_UPLOAD_CONCURRENCY, SETTING_UPLOAD_PAUSED } from '../constants/app.constants';
 import { AppError, toUserMessage } from '../errors/app-error';
 import { hasVerifiedBackup, isVideo, Photo } from '../models/photo.model';
 import { UploadJob } from '../models/upload-job.model';
 import { CloudStorageProvider } from '../nextcloud/cloud-storage';
-import { photoRemotePath } from '../nextcloud/remote-path';
+import { photoRemotePath, safekeepPath } from '../nextcloud/remote-path';
 import { PhotoRepository } from '../repositories/photo.repository';
 import { createId } from '../utils/id';
 import { Logger } from './logger.service';
@@ -381,7 +381,7 @@ export class UploadQueueService {
 
   private async remotePathFor(photo: Photo): Promise<string> {
     const settings = await this.photos.getNextcloudSettings();
-    return photoRemotePath(settings?.baseRemotePath ?? 'PhotoFlow', photo);
+    return photoRemotePath(settings?.baseRemotePath ?? safekeepPath(DEFAULT_REMOTE_FOLDER), photo);
   }
 
   private async enqueue(photo: Photo): Promise<void> {

@@ -12,6 +12,19 @@ export interface CloudChip {
   count: number;
 }
 
+/** The "not found" note under the status row: the path part is shown bold. */
+export interface MissingNote {
+  strong: string;
+  rest: string;
+}
+
+export interface CloudFolders {
+  /** Full path of every listed folder's Safekeep folder. */
+  roots: string[];
+  /** Full path of the backup target. */
+  target: string;
+}
+
 export interface CloudMonth {
   key: string;
   label: string;
@@ -28,7 +41,10 @@ const EMPTY_COUNTS: CloudCounts = { total: 0, cloudOnly: 0, onPhone: 0 };
 export class CloudGallery {
   /** `null` until checked. */
   readonly configured = signal<boolean | null>(null);
-  readonly folderName = signal('');
+  readonly roots = signal<string[]>([]);
+  readonly target = signal('');
+  /** Safekeep folders the last update did not find on the server. */
+  readonly missing = signal<string[]>([]);
   readonly filter = signal<CloudFilter>('all');
   readonly counts = signal<CloudCounts>(EMPTY_COUNTS);
   readonly photos = signal<CloudPhoto[]>([]);
@@ -50,16 +66,40 @@ export class CloudGallery {
     ];
   });
 
+  /** "Family/Safekeep" for one folder, "2 folders" for more. */
+  readonly folderLabel = computed(() => {
+    const roots = this.roots();
+    return roots.length === 1 ? (roots[0] ?? '') : `${roots.length} folders`;
+  });
+
+  readonly missingNote = computed<MissingNote | null>(() => {
+    const missing = this.missing();
+    const roots = this.roots();
+    if (missing.length === 0) {
+      return null;
+    }
+    if (missing.length > 1) {
+      return { strong: `${missing.length} folders`, rest: `were not found: ${missing.join(', ')}.` };
+    }
+    const path = missing[0] ?? '';
+    if (path === this.target()) {
+      return { strong: path, rest: 'was not found. It is created with the first backup.' };
+    }
+    return { strong: path, rest: `was not found. The other ${roots.length > 2 ? 'folders' : 'folder'} loaded.` };
+  });
+
+  /** One section per month, merged across every listed folder. */
   readonly months = computed<CloudMonth[]>(() => {
-    const sizes = new Map(this.sectionList().map((section) => [section.folder, section]));
+    const sizes = new Map(this.sectionList().map((section) => [monthKey(section.year, section.month), section]));
     const months: CloudMonth[] = [];
     for (const photo of this.photos()) {
+      const key = monthKey(photo.year, photo.month);
       let month = months[months.length - 1];
-      if (!month || month.key !== photo.folder) {
+      if (!month || month.key !== key) {
         month = {
-          key: photo.folder,
+          key,
           label: monthLabel(photo.year, photo.month),
-          count: sizes.get(photo.folder)?.count ?? 0,
+          count: sizes.get(key)?.count ?? 0,
           photos: [],
         };
         months.push(month);
@@ -75,7 +115,7 @@ export class CloudGallery {
   constructor(
     private readonly library: CloudLibraryService,
     private readonly network: NetworkStatus,
-    private readonly folderOf: () => Promise<string>,
+    private readonly foldersOf: () => Promise<CloudFolders>,
   ) {}
 
   /** Shows the cached listing at once, then refreshes it when it is old and the phone is online. */
@@ -85,7 +125,7 @@ export class CloudGallery {
     if (!configured) {
       return;
     }
-    this.folderName.set(await this.folderOf());
+    await this.loadFolders();
     this.lastSynced.set(await this.library.lastSyncedAt());
     // Photos scanned since the last refresh may already be in the cached listing.
     this.addRecorded(await this.library.recordBackups());
@@ -118,8 +158,16 @@ export class CloudGallery {
       this.syncError.set(toUserMessage(error, 'Nextcloud could not be reached.'));
     } finally {
       this.syncing.set(false);
+      this.missing.set(await this.library.missingFolders());
       await this.reload();
     }
+  }
+
+  private async loadFolders(): Promise<void> {
+    const folders = await this.foldersOf();
+    this.roots.set(folders.roots);
+    this.target.set(folders.target);
+    this.missing.set(await this.library.missingFolders());
   }
 
   dismissRecorded(): void {
@@ -173,6 +221,10 @@ export class CloudGallery {
       this.done.set(true);
     }
   }
+}
+
+function monthKey(year: number, month: number): string {
+  return `${year}-${month}`;
 }
 
 export function monthLabel(year: number, month: number): string {
