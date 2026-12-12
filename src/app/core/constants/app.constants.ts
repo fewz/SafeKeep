@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.2.2';
+export const APP_VERSION = '0.3.0';
 export const DATABASE_VERSION = 8;
 export const DB_NAME = 'photoflow';
 export const GALLERY_PAGE_SIZE = 20;

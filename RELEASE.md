@@ -17,7 +17,7 @@ Release notes, newest first, plus the list of what the app can do. Add a section
 | Gallery | Filters (All, To review, Kept, Delete, Duplicates), day sections, 3 or 4 columns | 0.1.0 |
 | Gallery | Hold to select, Select all for the active filter, Back up a selection | 0.1.0 |
 | Duplicates | Hints for photos with the same size and modified time | 0.1.0 |
-| Backup | Kept photos upload to your own Nextcloud over WebDAV into `PhotoFlow/YYYY/Month/` (e.g. `2026/March`; earlier uploads used `YYYY/MM`) | 0.1.0 |
+| Backup | Kept photos upload to your own Nextcloud over WebDAV into `<folder>/Safekeep/YYYY/Month/` (e.g. `Family/Safekeep/2026/March`; `PhotoFlow/` before 0.3.0, `YYYY/MM` before that) | 0.1.0 |
 | Backup | Background uploads (WorkManager), 1 or 2 at a time, pause while offline and resume on reconnect | 0.1.0 |
 | Backup | Uploads screen: progress, pause/resume, retry failed, cancel waiting, clear completed | 0.1.0 |
 | Deletion | Nothing is deleted by a swipe; Review deletions screen with put back, select and delete all | 0.1.0 |
@@ -33,6 +33,18 @@ Release notes, newest first, plus the list of what the app can do. Add a section
 | Settings | "Photos only" access state with Allow video access; Rescan media | 0.2.0 |
 | Crash reports | After a crash, the next launch offers to e-mail a report (no photos, file names or Nextcloud details); nothing is sent without pressing Send | 0.2.1 |
 | Brand | Safekeep name, "Kept photo" app icon with a themed (Android 13+) version, matching splash screen | 0.2.1 |
+| Nextcloud | Several Nextcloud folders (up to 10), each with a `Safekeep` subfolder; one is the backup target, the Nextcloud gallery shows them all | 0.3.0 |
+
+## 0.3.0 (2026-12-12)
+
+### New
+
+- Several Nextcloud folders. In Settings you list one or more folders (for example `Private` and `Family`, up to 10). Each holds a `Safekeep` subfolder. One folder is the backup target: kept photos and videos upload only there. The Nextcloud gallery shows the backups of all listed folders, merged by month. A photo found in any listed folder counts as backed up.
+
+### Changed
+
+- Backups now go to `<folder>/Safekeep/YYYY/Month/` instead of `PhotoFlow/YYYY/Month/`. A new install starts with the folder `Family` (`Family/Safekeep`). After the update, `Family/Safekeep` is the backup target.
+- **Existing backups:** move the old `PhotoFlow` folder to `Family/Safekeep` once in the Nextcloud web UI, so the Nextcloud gallery finds them. Until then it is empty for those photos. Nothing is lost and nothing is uploaded twice: photos already backed up keep their recorded path.
 
 ## 0.2.2 (2026-12-10)
 
